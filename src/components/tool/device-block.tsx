@@ -12,7 +12,7 @@ import { useText } from "./text";
 function BlockIcon({ option }: Readonly<{ option: BlockOption }>) {
   if (option.preset) return <DeviceIcon data={option.preset.data} size="sm" />;
   return (
-    <span className="flex size-8 shrink-0 items-center justify-center gap-[2px] rounded-md bg-background ring-1 ring-foreground/10" aria-hidden>
+    <span className="flex size-8 shrink-0 items-center justify-center gap-[2px] rounded-md ring-1 ring-foreground/10" style={{ backgroundColor: "var(--pastel-violet)" }} aria-hidden>
       {["#7048e8", "#7048e8", "#2f9e44", "#2f9e44"].map((c, i) => (
         <span key={i} className="h-3 w-1 rounded-[1px]" style={{ background: c }} />
       ))}

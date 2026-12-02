@@ -1,6 +1,6 @@
 import { twoVlans } from "./create";
 import { DEFAULT_OS } from "./os";
-import { LAN_BEHAVIOR, MACHINE_H, MACHINE_W, type CableEdge, type Draft, type LabNode, type LanData, type LanNode, type MachineData, type MachineNode, type PortMode } from "./model";
+import { LAN_BEHAVIOR, MACHINE_W, type CableEdge, type Draft, type LabNode, type LanData, type LanNode, type MachineData, type MachineNode, type PortMode } from "./model";
 
 /**
  * The labs the menu loads, as levels: each shows one more thing the editor does, and none mixes
@@ -44,8 +44,8 @@ function oneContainer(): Draft {
 function webAndDb(): Draft {
   const nodes: LabNode[] = [
     lan("l-lan", { x: -40, y: -40, w: 420, h: 260 }, { name: "lan", cidr: "10.10.1.0/24", internet: true }),
-    machine("m-web", { x: 0, y: 40 }, { ...base, name: "web", kind: "container", icon: "server", image: "nginx:1.27-alpine", ports: "80" }),
-    machine("m-db", { x: 220, y: 40 }, { ...base, name: "db", kind: "container", icon: "server", image: "postgres:16-alpine", ports: "5432" }),
+    machine("m-web", { x: 20, y: 60 }, { ...base, name: "web", kind: "container", icon: "server", image: "nginx:1.27-alpine", ports: "80" }),
+    machine("m-db", { x: 200, y: 60 }, { ...base, name: "db", kind: "container", icon: "server", image: "postgres:16-alpine", ports: "5432" }),
   ];
   return { name: "web-and-db", nodes, edges: [] };
 }
@@ -60,15 +60,15 @@ function twoLans(vm: boolean): Draft {
     vm ? { ...base, name, kind: "vm", icon: "monitor", os: DEFAULT_OS, provision: `provision/${name}.sh`, ports } : { ...base, name, kind: "container", icon: "server", image, ports };
   const user: MachineData = vm ? { ...base, name: "user", kind: "vm", icon: "laptop", os: DEFAULT_OS, access: true } : { ...base, name: "user", kind: "container", icon: "container", image: "alpine:3.20" };
   const nodes: LabNode[] = [
-    lan("l-office", { x: -40, y: 40, w: 280, h: 260 }, { name: "office", cidr: "10.10.1.0/24", internet: true }),
-    lan("l-servers", { x: 560, y: -80, w: 300, h: 500 }, { name: "servers", cidr: "10.10.2.0/24", internet: true }),
-    machine("m-user", { x: 40, y: 110 }, user),
-    // On the office LAN's right edge: a two-network appliance, office on one side, its port out.
-    machine("m-router", { x: 240 - MACHINE_W / 2, y: 170 - MACHINE_H / 2 }, { ...base, name: "router", kind: "router", icon: "router" }),
-    machine("m-web", { x: 650, y: 0 }, server("web", "nginx:1.27-alpine", "80")),
-    machine("m-db", { x: 650, y: 240 }, server("db", "postgres:16-alpine", "5432")),
+    // Two LANs of the same height side by side, the router under the gap, a cable up to each.
+    lan("l-office", { x: 0, y: 0, w: 300, h: 260 }, { name: "office", cidr: "10.10.1.0/24", internet: true }),
+    lan("l-servers", { x: 380, y: 0, w: 420, h: 260 }, { name: "servers", cidr: "10.10.2.0/24", internet: true }),
+    machine("m-user", { x: 150 - MACHINE_W / 2, y: 100 }, user),
+    machine("m-router", { x: 340 - MACHINE_W / 2, y: 360 }, { ...base, name: "router", kind: "router", icon: "router" }),
+    machine("m-web", { x: 440, y: 100 }, server("web", "nginx:1.27-alpine", "80")),
+    machine("m-db", { x: 620, y: 100 }, server("db", "postgres:16-alpine", "5432")),
   ];
-  const edges = [cable("c-1", ["m-router", "l-servers"], ["port", "left"], ["eth1", ""])];
+  const edges = [cable("c-1", ["m-router", "l-office"], ["port", "bottom"], ["eth0", ""]), cable("c-2", ["m-router", "l-servers"], ["port", "bottom"], ["eth1", ""])];
   return { name: vm ? "office-lab" : "two-lans", nodes, edges };
 }
 

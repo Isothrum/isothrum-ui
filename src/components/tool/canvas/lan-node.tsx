@@ -1,10 +1,11 @@
 "use client";
 
 import { useContext, useMemo } from "react";
-import { Handle, NodeResizer, Position, useReactFlow, type NodeProps } from "@xyflow/react";
+import { Handle, NodeResizer, Position, useReactFlow, useStore, type NodeProps } from "@xyflow/react";
 import { Eye, EyeOff, Globe, GlobeLock } from "lucide-react";
 import { conditionsLabel } from "@/lib/tool/conditions";
-import { LAN_H, LAN_W, cleanName, type LanData, type LanNode } from "@/lib/tool/model";
+import { insideLan } from "@/lib/tool/geometry";
+import { LAN_H, LAN_W, MACHINE_W, cleanName, isMachine, type LabNode, type LanData, type LanNode } from "@/lib/tool/model";
 import { vlanColor, vlanOf } from "@/lib/tool/vlans";
 import { cn } from "@/lib/utils";
 import { useText } from "../text";
@@ -43,6 +44,52 @@ function LanSketch({ frame, tint, selected, w, h }: Readonly<{ frame: Drawable; 
         stroke={selected ? "var(--signal)" : (tint ?? "var(--muted-foreground)")}
         dash="10 7"
       />
+    </svg>
+  );
+}
+
+/** Where the LAN's wire runs, under its header. */
+const BUS_Y = 54;
+
+/**
+ * What makes the machines of a LAN one network, drawn: the LAN's switch on a wire under its
+ * header, and a drop from the wire to each machine inside. Nothing to cable by hand: a machine
+ * dropped in the LAN is plugged in.
+ */
+function LanWiring({ id, w, tint }: Readonly<{ id: string; w: number; tint: string | null }>) {
+  // The machines inside, as where each drop lands (LAN-relative), in text so the canvas only redraws this on a change.
+  const drops = useStore((s) => {
+    const nodes = s.nodes as LabNode[];
+    const lan = nodes.find((n): n is LanNode => n.id === id && n.type === "lan");
+    if (!lan) return "";
+    return nodes
+      .filter(isMachine)
+      .filter((m) => m.data.kind !== "router" && insideLan({ x: m.position.x + MACHINE_W / 2, y: m.position.y + 10 }, lan))
+      .map((m) => `${String(Math.round(m.position.x + MACHINE_W / 2 - lan.position.x))},${String(Math.round(m.position.y - lan.position.y))}`)
+      .join(";");
+  });
+  if (!drops) return null;
+  const points = drops.split(";").map((p) => p.split(",").map(Number) as [number, number]);
+  const stroke = tint ?? "var(--muted-foreground)";
+  const sx = Math.min(w - 40, Math.max(40, w / 2));
+  return (
+    <svg aria-hidden className="pointer-events-none absolute inset-0 overflow-visible" width={w} height={BUS_Y}>
+      <g stroke={stroke} strokeWidth={1.75} strokeLinecap="round" fill="none" opacity={0.75}>
+        <line x1={16} y1={BUS_Y} x2={w - 16} y2={BUS_Y} />
+        {points.map(([x, y]) => (
+          <line key={`${String(x)}-${String(y)}`} x1={x} y1={BUS_Y} x2={x} y2={y} />
+        ))}
+      </g>
+      {/* The LAN's switch, on its wire. */}
+      <g transform={`translate(${String(sx - 17)} ${String(BUS_Y - 7)})`}>
+        <rect width={34} height={14} rx={4} fill="var(--card)" stroke={stroke} strokeWidth={1.5} />
+        {[7, 13.5, 20, 26.5].map((x) => (
+          <circle key={x} cx={x} cy={7} r={1.6} fill={stroke} />
+        ))}
+      </g>
+      {points.map(([x]) => (
+        <circle key={`dot-${String(x)}`} cx={x} cy={BUS_Y} r={2.5} fill={stroke} />
+      ))}
     </svg>
   );
 }
@@ -141,6 +188,7 @@ export function LanNodeView({ id, data, selected, width, height }: NodeProps<Lan
       {/* Hidden: no rectangle, no grips; the label stays, to edit the LAN or show it again. */}
       {!hidden && sketch === SKETCH && <LanSketch frame={frame} tint={tint} selected={selected} w={w} h={h} />}
       {!hidden && sketch !== SKETCH && <LanPanel tint={tint} selected={selected} />}
+      {!hidden && <LanWiring id={id} w={w} tint={tint} />}
       <LanGrips hidden={hidden} />
       <LanLabel id={id} data={data} crisp={sketch !== SKETCH} />
     </div>
