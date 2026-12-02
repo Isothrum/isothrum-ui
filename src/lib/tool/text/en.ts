@@ -279,10 +279,10 @@ export const en = {
     specIntro: "The lab as one readable file, to keep in Git or edit by hand.",
     showSpec: "Show the file",
     hideSpec: "Hide the file",
-    /** Target names: "Vagrant (containers and VMs)", "AWS (one VM per machine)"… */
-    containersAndVms: "containers and VMs",
-    dockerOnOneVm: "Docker on one VM",
-    oneVmPerMachine: "one VM per machine",
+    /** The names of the ways to run that aren't a product's name. */
+    targets: { hosted: "Hosting service", external: "Existing machines" },
+    otherWays: "Other ways to run",
+    otherWaysIntro: "Docker on one VM: all the lab's containers in a single VM.",
   },
   /** What the canvas checks before the engine runs. */
   issues: {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ChevronRight, Download } from "lucide-react";
 import type { Target } from "@/lib/tool/export-targets";
 import { cn } from "@/lib/utils";
@@ -75,13 +76,40 @@ function TargetRow({ target, opened, onDownload, ready }: Readonly<{ target: Tar
   );
 }
 
-/** Every target the zip holds, one open at a time. */
-export function TargetList({ targets, ready, opened, onDownloadTarget }: Readonly<{ targets: Target[]; ready: boolean; opened: Opened; onDownloadTarget: (dir: string) => void }>) {
+/** Targets as rows, one open at a time. */
+function Rows({ targets, ready, opened, onDownloadTarget }: Readonly<{ targets: Target[]; ready: boolean; opened: Opened; onDownloadTarget: (dir: string) => void }>) {
   return (
     <ul className="divide-y rounded-lg border">
       {targets.map((g) => (
         <TargetRow key={g.dir} target={g} opened={opened} onDownload={() => { onDownloadTarget(g.dir); }} ready={ready} />
       ))}
     </ul>
+  );
+}
+
+/** Every target the zip holds: one row per provider; Docker on one VM folded under "other ways to run". */
+export function TargetList({ targets, ready, opened, onDownloadTarget }: Readonly<{ targets: Target[]; ready: boolean; opened: Opened; onDownloadTarget: (dir: string) => void }>) {
+  const t = useText().exportPanel;
+  const [showOther, setShowOther] = useState(false);
+  const main = targets.filter((g) => !g.other);
+  const other = targets.filter((g) => g.other);
+  return (
+    <div className="flex flex-col gap-2">
+      <Rows targets={main} ready={ready} opened={opened} onDownloadTarget={onDownloadTarget} />
+      {other.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <button type="button" aria-expanded={showOther} onClick={() => { setShowOther((s) => !s); }} className="flex items-center gap-2 self-start rounded-md py-1 pr-2 text-sm text-muted-foreground hover:text-foreground">
+            <ChevronRight className={cn("size-4 transition-transform", showOther && "rotate-90")} aria-hidden />
+            {t.otherWays}
+          </button>
+          {showOther && (
+            <>
+              <p className="text-sm text-muted-foreground">{t.otherWaysIntro}</p>
+              <Rows targets={other} ready={ready} opened={opened} onDownloadTarget={onDownloadTarget} />
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

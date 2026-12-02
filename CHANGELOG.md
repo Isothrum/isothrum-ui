@@ -18,6 +18,14 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **One Machine block in the toolbar.** The Container and VM blocks are one:
   its list has the containers, then the VMs, each under a heading. A machine's
   kind stays a choice in its window ("Runs as").
+- **The Export window lists one row per provider, by a short name** (Docker,
+  Kubernetes, Vagrant, Proxmox, ESXi, AWS…), no words in parentheses: the ways
+  that run each machine in its own container or VM first, Docker on one VM
+  (`cloud-docker`, `docker-vm`) folded under "Other ways to run". `hosted`,
+  `esxi` and `external` have their rows. `resolved.json`, the shared
+  `configure` folder and the `hybrid` target (gone in Isoloom 3.0) are not
+  listed; the zip keeps what Isoloom writes. `TargetText` is now
+  `{ hosted, external }` and a `Target` says whether it is `other`.
 
 ## [1.1.1] — 2026-11-28
 

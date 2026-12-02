@@ -270,9 +270,9 @@ export const fr: EditorText = {
     specIntro: "Le lab en un seul fichier lisible, à garder dans Git ou à modifier à la main.",
     showSpec: "Afficher le fichier",
     hideSpec: "Masquer le fichier",
-    containersAndVms: "conteneurs et VM",
-    dockerOnOneVm: "Docker sur une VM",
-    oneVmPerMachine: "une VM par machine",
+    targets: { hosted: "Hébergeur", external: "Machines existantes" },
+    otherWays: "Autres façons de le lancer",
+    otherWaysIntro: "Docker sur une VM : tous les conteneurs du lab dans une seule VM.",
   },
   issues: {
     vlanBlocks: (vlan, block, other, sw) => `${vlan} est en ${block} sur un switch et en ${other} sur ${sw}.`,
