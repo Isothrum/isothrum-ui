@@ -49,8 +49,9 @@ export function deviceBlocks(presets: Preset[], mine: Preset[], t: EditorText): 
     });
   const switchTool: BlockOption = { tool: SWITCH_TOOL, label: t.toolbar.switch, hint: t.toolbar.switchTitle, key: "S" };
   const blocks: Block[] = [
-    { id: "switch", label: t.toolbar.blocks.switch, options: [switchTool, ...kinds(["cisco-iol-l2"])] },
-    { id: "router", label: t.toolbar.blocks.router, options: kinds(["router", "router-frr", "cisco-iol"]) },
+    // One switch and one router, the simplest of each: the FRR and Cisco ones aren't offered (a lab that has one still opens).
+    { id: "switch", label: t.toolbar.blocks.switch, options: [switchTool] },
+    { id: "router", label: t.toolbar.blocks.router, options: kinds(["router"]) },
     { id: "firewall", label: t.toolbar.blocks.firewall, options: kinds(["firewall"]) },
     // Containers and VMs are drawn, cabled and addressed alike: one block, its kind a choice in it.
     {

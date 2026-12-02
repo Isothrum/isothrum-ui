@@ -14,11 +14,36 @@ interface Deps {
   t: EditorText;
 }
 
+/** Where the spec a lab was started from is kept (the app's own storage), by the lab's name. */
+const startedKey = (labName: string) => `isothrum.started.${labName}`;
+
+function readStarted(labName: string): string | null {
+  try {
+    return window.localStorage.getItem(startedKey(labName));
+  } catch {
+    return null;
+  }
+}
+
+function writeStarted(labName: string, spec: string | null) {
+  try {
+    if (spec === null) window.localStorage.removeItem(startedKey(labName));
+    else window.localStorage.setItem(startedKey(labName), spec);
+  } catch {
+    // No storage here: the change is only known until the app closes.
+  }
+}
+
 /** Running the lab on this machine (desktop): `environment_up` from the engine's spec, and `environment_down`. */
 export function useLabRun({ state, panel, autoStart, live, captures, lab, t }: Deps) {
   const { invoke, run, setRun } = state;
-  // The spec the running lab was started from here (none when it was already running).
-  const [started, setStarted] = useState<string | null>(null);
+  // The spec the running lab was started from, kept across restarts of the app (none when unknown).
+  const [startedHere, setStartedHere] = useState<{ lab: string; spec: string } | null>(null);
+  const started = startedHere?.lab === lab.labName ? startedHere.spec : readStarted(lab.labName);
+  const setStarted = (spec: string | null) => {
+    writeStarted(lab.labName, spec);
+    setStartedHere(spec === null ? null : { lab: lab.labName, spec });
+  };
   async function runLab() {
     if (!invoke || !lab.plan?.isoloom_yml) return;
     setRun("starting");
@@ -63,7 +88,7 @@ export function useLabRun({ state, panel, autoStart, live, captures, lab, t }: D
     });
   }, [autoStartPending, spec, run]);
   /** The drawing changed since the lab started: the running lab is still the one that was drawn then. */
-  const changed = run === "running" && started !== null && spec !== undefined && spec !== started;
+  const changed = run === "running" && spec !== undefined && spec !== started;
   /** Stops the lab and starts it from the drawing as it is now. */
   async function applyChanges() {
     await stopLab();

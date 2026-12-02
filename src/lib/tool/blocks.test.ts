@@ -13,11 +13,9 @@ describe("deviceBlocks", () => {
     expect(deviceBlocks(PRESETS, [], en).map((b) => b.id)).not.toContain("mine");
   });
 
-  test("starts the switch block with the switch tool, on key S", () => {
-    expect(options("switch").map((o) => [o.tool, o.key])).toEqual([
-      [SWITCH_TOOL, "S"],
-      ["cisco-iol-l2", null],
-    ]);
+  test("the switch and the router blocks each place one thing, the simplest", () => {
+    expect(options("switch").map((o) => [o.tool, o.key])).toEqual([[SWITCH_TOOL, "S"]]);
+    expect(options("router").map((o) => o.tool)).toEqual(["router"]);
   });
 
   test("names a built-in device in the editor's words, its hint what it runs when the text gives none", () => {
