@@ -69,8 +69,8 @@ describe("conditionsOf", () => {
     });
   });
 
-  test("reads a negative time as Isoloom does, and reports one too large to be a number", () => {
-    expect(conditionsOf({ delay: "-5ms", jitter: "1e999ms" })).toEqual({ conditions: { delay: -5 }, problems: [{ field: "jitter", value: "1e999ms" }] });
+  test("reports a negative time, as Isoloom refuses it, and one too large to be a number", () => {
+    expect(conditionsOf({ delay: "-5ms", jitter: "1e999ms" })).toEqual({ conditions: undefined, problems: [{ field: "delay", value: "-5ms" }, { field: "jitter", value: "1e999ms" }] });
   });
 
   test("is no conditions and no problems when there is no tc, or nothing in it", () => {
@@ -169,8 +169,8 @@ const measured = fc
   .tuple(number(["", ".", "x1"]), fc.constantFrom("", "ms", "s", "us", "MS", "bit", "kbit", "mbit", "gbit", "bps", "kbps", "mbps", "gbps", "Mbit", "kb", "e", "m s"))
   .map(([n, unit]) => `${n}${unit}`);
 
-/** A value Isoloom takes: a number and one of `units`. */
-const taken = (units: string[]) => fc.tuple(number([]), fc.constantFrom(...units)).map(([n, unit]) => `${n}${unit}`);
+/** A value Isoloom takes: a number that isn.t negative and one of `units`. */
+const taken = (units: string[]) => fc.tuple(number([]), fc.constantFrom(...units)).map(([n, unit]) => `${n}${unit}`).filter((v) => !v.startsWith("-"));
 
 /** Whether two readings hold the same numbers, but for what floating point loses. */
 function same(a: Record<string, number | undefined> | undefined, b: Record<string, number | undefined> | undefined): boolean {

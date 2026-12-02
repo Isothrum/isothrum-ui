@@ -95,7 +95,7 @@ export function useEditor(lang: string, accounts: boolean, canvasRef: RefObject<
   useToolKeys(tools);
   const actions = useLabActions(lab, fitWhenDrawn, setToast, t);
   const machines = lab.nodes.filter(isMachine);
-  const hasVms = runsOnVms(machines.some((n) => n.data.kind === "vm"), plan);
+  const hasVms = runsOnVms(machines.some((n) => n.data.kind === "vm"));
   const run = useLabRun({ ...desk, state: desk.state, lab: { labName: lab.labName, topology, plan, engine, hasVms }, t });
   const { invoke, run: runState } = desk.state;
   const { live, links } = desk.live;

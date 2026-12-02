@@ -16,12 +16,11 @@ export function desktop(): Invoke | null {
 }
 
 /**
- * Whether the desktop app runs the lab on VMs (with Vagrant): it runs it on Docker whenever Isoloom
- * generates its Docker files, which a machine drawn as a Linux VM has (its OS and steps build a
- * container); only a lab with a machine that is a VM only (Windows, a playbook step) needs VMs.
+ * Whether the desktop app runs the lab on VMs (with Vagrant): whenever a machine is drawn as a VM.
+ * A VM is run as a VM, also when Isoloom could build it as a container.
  */
-export function runsOnVms(hasVmNodes: boolean, plan: { files: { path: string }[] } | null): boolean {
-  return hasVmNodes && !(plan?.files.some((f) => f.path === ".isoloom/docker/compose.yml") ?? false);
+export function runsOnVms(hasVmNodes: boolean): boolean {
+  return hasVmNodes;
 }
 
 /** One machine now (desktop: `environment_live`): Docker's state, and its health when it has a check. */

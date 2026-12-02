@@ -106,7 +106,8 @@ export function conditionsOf(tc: Tc | undefined): ReadConditions {
   for (const field of ["delay", "jitter", "rate"] as const) {
     const value = tc?.[field];
     if (value === undefined) continue;
-    const n = measure(value, UNITS[field]);
+    // A value written with a minus sign (`-0.5bit`, `-0s`) is refused by Isoloom: none can be negative.
+    const n = value.startsWith("-") ? undefined : measure(value, UNITS[field]);
     if (n === undefined) problems.push({ field, value });
     else conditions[field] = n;
   }

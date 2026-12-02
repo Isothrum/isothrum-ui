@@ -40,7 +40,7 @@ const ORDER = ["docker", "hosted", "kubernetes", "vagrant", "proxmox", "esxi", "
 const OTHER_ORDER = ["docker-vm", "cloud-docker"];
 
 /** What Isoloom writes beside the targets, and the targets it no longer offers (`hybrid`): not listed. */
-const NOT_LISTED = new Set(["resolved.json", ".gitignore", ".generated", "configure", "hybrid"]);
+const NOT_LISTED = new Set(["resolved.json", ".gitignore", ".generated", "configure", "catalogue", "hybrid"]);
 
 type Described = Pick<Target, "name" | "isoloom" | "run" | "other">;
 
@@ -48,32 +48,33 @@ const cloudName = (cloud: string | undefined) => CLOUDS[cloud ?? ""] ?? String(c
 
 function describe(dir: string, t: TargetText): Described {
   const [target, cloud] = dir.split("/") as [string, string | undefined];
-  const terraform = `cd .isoloom/${dir} && terraform init && terraform apply`;
+  // The commands are for the download, where each target is a folder beside isoloom.yml.
+  const terraform = `cd ${dir} && terraform init && terraform apply`;
   const main = (name: string, isoloom: string | null, run: string): Described => ({ name, isoloom, run, other: false });
   switch (target) {
     case "docker":
-      return main("Docker", "isoloom run docker", "docker compose -f .isoloom/docker/compose.yml up -d");
+      return main("Docker", null, "docker compose -f docker/compose.yml up -d --build --wait");
     case "hosted":
       return main(t.hosted, null, "");
     case "kubernetes":
-      return main("Kubernetes", "isoloom run kubernetes", "kubectl kustomize --load-restrictor LoadRestrictionsNone .isoloom/kubernetes | kubectl apply -f -");
+      return main("Kubernetes", null, "kubectl kustomize --load-restrictor LoadRestrictionsNone kubernetes | kubectl apply -f -");
     case "vagrant":
-      return main("Vagrant", "isoloom run vagrant", "cd .isoloom/vagrant && vagrant up");
+      return main("Vagrant", null, "cd vagrant && vagrant up");
     case "proxmox":
-      return main("Proxmox", "isoloom run proxmox", terraform);
+      return main("Proxmox", null, terraform);
     case "esxi":
       return main("ESXi", null, terraform);
     case "cloud-vm":
-      return main(cloudName(cloud), `isoloom run cloud-vm --cloud ${String(cloud)}`, terraform);
+      return main(cloudName(cloud), null, terraform);
     case "external":
-      return main(t.external, null, "ansible-playbook -i .isoloom/external/inventory.ini .isoloom/external/site.yml");
+      return main(t.external, null, "ansible-playbook -i external/inventory.ini external/site.yml");
     // Docker on one VM: the other ways.
     case "cloud-docker":
-      return { name: cloudName(cloud), isoloom: `isoloom run cloud-docker --cloud ${String(cloud)}`, run: terraform, other: true };
+      return { name: cloudName(cloud), isoloom: null, run: terraform, other: true };
     case "docker-vm":
       return cloud === "proxmox"
         ? { name: "Proxmox", isoloom: null, run: terraform, other: true }
-        : { name: "Vagrant", isoloom: "isoloom run docker-vm", run: "cd .isoloom/docker-vm && vagrant up", other: true };
+        : { name: "Vagrant", isoloom: null, run: "cd docker-vm && vagrant up", other: true };
     default:
       return main(dir, null, "");
   }

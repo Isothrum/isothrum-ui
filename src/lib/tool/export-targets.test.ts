@@ -20,11 +20,11 @@ describe("groupByTarget", () => {
   });
 
   test("names Docker, with the command that starts it and the tool's own", () => {
-    expect(target("docker")).toMatchObject({ isoloom: "isoloom run docker", run: "docker compose -f .isoloom/docker/compose.yml up -d", other: false });
+    expect(target("docker")).toMatchObject({ isoloom: null, run: "docker compose -f docker/compose.yml up -d --build --wait", other: false });
   });
 
   test("a cloud output is one folder per cloud, run with Terraform", () => {
-    expect(target("cloud-vm/gcp")).toMatchObject({ isoloom: "isoloom run cloud-vm --cloud gcp", run: "cd .isoloom/cloud-vm/gcp && terraform init && terraform apply" });
+    expect(target("cloud-vm/gcp")).toMatchObject({ isoloom: null, run: "cd cloud-vm/gcp && terraform init && terraform apply" });
   });
 
   test("lists every machine in its own container or VM first, in order, Docker on one VM after them as other ways", () => {

@@ -52,7 +52,11 @@ export function planOf(engine: Engine, topology: string, failed: (error: string)
   }
 }
 
-/** The lab's own files (provisioning starters, appliance configurations). */
+/** The lab's own files (provisioning starters, appliance configurations); none when the engine can't read the topology. */
 export function ownFiles(engine: Engine, topology: string): GeneratedFile[] {
-  return JSON.parse(engine.own_files_json(topology)) as GeneratedFile[];
+  try {
+    return JSON.parse(engine.own_files_json(topology)) as GeneratedFile[];
+  } catch {
+    return [];
+  }
 }
