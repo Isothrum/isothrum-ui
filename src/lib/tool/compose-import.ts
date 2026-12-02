@@ -1,10 +1,11 @@
-import { LAN_BEHAVIOR, MACHINE_W, type CableEdge, type Draft, type LabNode, type LanNode, type MachineNode } from "./model";
 import type { Engine } from "./engine";
+import { hubAt, nearestFree, portsFor, toPort } from "./hub-layout";
+import { MACHINE_W, SWITCH_PORTS, switchWidth, type CableEdge, type Draft, type LabNode, type MachineNode } from "./model";
 
 /**
  * A Compose file drawn as a lab. Isoloom's own import reads the file (`import_compose_json` in
- * the engine): each of its networks is a LAN, each service a container in its LAN; a service on
- * several networks sits under the LANs, cabled to each.
+ * the engine): each of its networks is a hub, each service a container cabled to a port of its
+ * network's hub; a service on several networks stands over the hubs, cabled to each.
  */
 
 /** What the engine makes of a Compose file (`Imported` in isoloom-wasm). */
@@ -31,37 +32,95 @@ export function importCompose(engine: Engine, text: string, name: string, source
 }
 
 const GAP = 80;
-const PAD = 40;
-const STEP = MACHINE_W + 60;
-const LAN_H = 260;
+const STEP = MACHINE_W + 30;
+/** How far under a hub's top its machines hang, and how far over it the machines on several networks stand. */
+const BELOW = 190;
+const ABOVE = -230;
 
-/** The lab a reading draws: LANs in a row, their machines inside, the ones on several LANs under them. */
+type Service = Imported["machines"][number];
+
+/** A network's hub and the services only on it, with the room they take in the row of hubs. */
+interface Slot {
+  net: Imported["networks"][number];
+  own: Service[];
+  /** Its ports: one per service on the network, eight at least. */
+  ports: number;
+  /** Where its hub is. */
+  x: number;
+  /** The ports (from 1) taken so far. */
+  taken: Set<number>;
+}
+
+/** The networks that have a service, side by side: each as wide as its hub or its row of machines, whichever is wider. */
+function slotsOf(imported: Imported): Slot[] {
+  let left = 0;
+  return imported.networks
+    .filter((n) => imported.machines.some((m) => m.networks.includes(n.name)))
+    .map((net) => {
+      const members = imported.machines.filter((m) => m.networks.includes(net.name));
+      const own = members.filter((m) => m.networks.length === 1);
+      const ports = Math.max(SWITCH_PORTS, members.length);
+      const room = Math.max(switchWidth(ports), own.length * STEP - 30);
+      const slot: Slot = { net, own, ports, x: left + (room - switchWidth(ports)) / 2, taken: new Set() };
+      left += room + GAP;
+      return slot;
+    });
+}
+
+/**
+ * The lab a reading draws: a hub per network in a row, the services on one network hanging under
+ * its hub, each cabled to the port over it, and the services on several networks standing over
+ * the hubs, a cable down to a port of each.
+ */
 export function composeLab(imported: Imported): Draft {
-  const inside = (net: string) => imported.machines.filter((m) => m.networks.length === 1 && m.networks[0] === net);
-  const between = imported.machines.filter((m) => m.networks.length !== 1);
-  const used = imported.networks.filter((n) => imported.machines.some((m) => m.networks.includes(n.name)));
-  let x = 0;
-  const lans: LanNode[] = used.map((n) => {
-    const w = Math.max(300, PAD * 2 + Math.max(1, inside(n.name).length) * STEP - 60);
-    const lan: LanNode = { ...LAN_BEHAVIOR, id: `l-${n.name}`, type: "lan", position: { x, y: 0 }, width: w, height: LAN_H, data: { name: n.name, cidr: n.cidr, internet: n.internet } };
-    x += w + GAP;
-    return lan;
-  });
-  const total = Math.max(0, x - GAP);
-  const node = (m: Imported["machines"][number], position: { x: number; y: number }): MachineNode => ({
+  const slots = slotsOf(imported);
+  const node = (m: Service, position: { x: number; y: number }): MachineNode => ({
     id: `m-${m.name}`,
     type: "machine",
     position,
     data: { name: m.name, kind: "container", icon: m.ports.length ? "server" : "container", image: m.image || `${m.name}:latest`, os: "", provision: "", ports: m.ports.join(", "), access: false },
   });
-  const housed = lans.flatMap((l) => inside(l.data.name).map((m, i) => node(m, { x: l.position.x + PAD + i * STEP, y: 100 })));
-  const start = (total - (between.length * STEP - 60)) / 2;
-  const outside = between.map((m, i) => node(m, { x: start + i * STEP, y: LAN_H + 110 }));
-  const edges: CableEdge[] = between.flatMap((m) =>
-    m.networks.map((net, i) => ({ id: `c-${m.name}-${net}`, type: "cable", source: `m-${m.name}`, sourceHandle: "top", target: `l-${net}`, targetHandle: "bottom", data: { aPort: `eth${String(i)}`, bPort: "" } })),
-  );
-  const nodes: LabNode[] = [...lans, ...housed, ...outside];
+  const hubs = slots.map((s) => hubAt(`h-${s.net.name}`, { x: s.x, y: 0 }, s.net, s.ports));
+  const machines: MachineNode[] = [];
+  const edges: CableEdge[] = [];
+  for (const s of slots) {
+    portsFor(s.own.length, s.ports, STEP, s.taken).forEach((port, i) => {
+      const m = s.own[i];
+      const middle = s.x + switchWidth(s.ports) / 2 + (i - (s.own.length - 1) / 2) * STEP;
+      machines.push(node(m, { x: middle - MACHINE_W / 2, y: BELOW }));
+      edges.push(toPort(`c-${m.name}-${s.net.name}`, `m-${m.name}`, "top", `h-${s.net.name}`, port, "eth0"));
+    });
+  }
+  // A service on several networks stands over the middle of its hubs; one on none (the engine gives it a network) at the row's start.
+  const several = imported.machines.filter((m) => m.networks.length !== 1);
+  const wanted = several.map((m) => {
+    const mine = slots.filter((s) => m.networks.includes(s.net.name));
+    return mine.length ? mine.reduce((sum, s) => sum + s.x + switchWidth(s.ports) / 2, 0) / mine.length : 0;
+  });
+  spread(wanted, STEP).forEach((middle, i) => {
+    const m = several[i];
+    machines.push(node(m, { x: middle - MACHINE_W / 2, y: ABOVE }));
+    slots
+      .filter((s) => m.networks.includes(s.net.name))
+      .forEach((s, k) => {
+        const port = nearestFree(middle - s.x, s.ports, s.taken);
+        edges.push(toPort(`c-${m.name}-${s.net.name}`, `m-${m.name}`, "bottom", `h-${s.net.name}`, port, `eth${String(k)}`));
+      });
+  });
+  const nodes: LabNode[] = [...hubs, ...machines];
   return { name: imported.name, nodes, edges };
+}
+
+/** Places wanted, in their order, at least `step` apart: each stays where it wants unless the one before is in the way. */
+function spread(wanted: number[], step: number): number[] {
+  const order = wanted.map((x, i) => ({ x, i })).sort((a, b) => a.x - b.x);
+  const out = new Array<number>(wanted.length).fill(0);
+  let last = -Infinity;
+  for (const { x, i } of order) {
+    last = Math.max(x, last + step);
+    out[i] = last;
+  }
+  return out;
 }
 
 /** A dropped folder's entry, as browsers give it (`webkitGetAsEntry`). */

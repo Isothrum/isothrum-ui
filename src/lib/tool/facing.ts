@@ -1,6 +1,6 @@
 import { networkOfCable } from "./cables";
 import { insideLan, lanUnder, sideOnLan } from "./geometry";
-import { centerOf, isAppliance, isMachine, isRealRouter, isSwitch, type CableEdge, type LabNode, type LanNode, type Side } from "./model";
+import { centerOf, isAppliance, isMachine, isRouter, isSwitch, type CableEdge, type LabNode, type LanNode, type Side } from "./model";
 import { vlanColor, vlanOf } from "./vlans";
 
 /** Which way ports face and where cables attach: worked out from where things are on the canvas. */
@@ -42,7 +42,7 @@ function portSides(nodes: LabNode[], edges: CableEdge[], out: Record<string, Sid
     ] as const) {
       const sw = nodes.find((x) => x.id === end);
       const peer = nodes.find((x) => x.id === other);
-      if (sw && peer && (isSwitch(sw) || isRealRouter(sw)) && handle && middleY(peer) < sw.position.y) out[`${sw.id}:${handle}`] = "top";
+      if (sw && peer && (isSwitch(sw) || isRouter(sw)) && handle && middleY(peer) < sw.position.y) out[`${sw.id}:${handle}`] = "top";
     }
   }
 }
@@ -72,7 +72,7 @@ function lanSideToward(lan: LabNode, other: LabNode): Side {
  * other end. A LAN: its side facing the other end.
  */
 function handleFor(n: LabNode, handle: string | null | undefined, other: LabNode, lans: LanNode[]): string | null | undefined {
-  if (isSwitch(n) || isRealRouter(n)) return handle;
+  if (isSwitch(n) || isRouter(n)) return handle;
   if (isAppliance(n)) {
     const under = lanUnder(n, lans);
     return under && insideLan(centerOf(other), under.lan) ? "lan" : "port";

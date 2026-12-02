@@ -18,8 +18,9 @@ const RPORT = 24;
 const RPORT_GAP = 8;
 const RPAD = 14;
 
-/** The router's model under its name: a VM, a Cisco OS, or FRR. */
-function modelOf(data: MachineData, vm: string): string {
+/** The router's model beside its name: automatic, a VM, a Cisco OS, or FRR. */
+function modelOf(data: MachineData, vm: string, automatic: string): string {
+  if (data.kind === "router") return automatic;
   if (data.kind === "vm") return vm;
   return data.appliance ? `Cisco ${APPLIANCES.find((x) => x.id === data.appliance)?.label.split(" (")[0] ?? ""}` : "FRR";
 }
@@ -80,9 +81,9 @@ function InterfaceList({ data, view }: Readonly<{ data: MachineData; view: Route
 }
 
 /**
- * A router you configure, drawn like a switch: its interfaces eth0–eth3, each in the color of the
- * network plugged into it, and beside it the list of interfaces with their addresses. A cable
- * plugs into one port; on a LAN's edge, eth0 is that LAN.
+ * A router, drawn like a switch: its interfaces eth0–eth3, each in the color of the network
+ * plugged into it, and beside it the list of interfaces with their addresses. A cable plugs into
+ * one port; on a LAN area's edge (a lab drawn with areas), eth0 is that LAN.
  */
 export function RouterFaceplate({ id, data, selected }: NodeProps<MachineNode>) {
   const t = useText().canvas;
@@ -103,7 +104,7 @@ export function RouterFaceplate({ id, data, selected }: NodeProps<MachineNode>) 
       <div className={cn("absolute top-1.5 left-3.5 flex items-center gap-1.5 font-heading text-sm font-semibold", business && "left-5 text-[13px] text-white")}>
         <Router className={cn("size-3.5", business && "text-amber-400")} aria-hidden />
         <InlineText label={t.routerName} value={data.name} clean={cleanName} onCommit={(name) => { updateNodeData(id, { name }); }} />
-        <span className={cn("font-sans text-[10px] font-normal text-muted-foreground", business && "text-[9px] font-semibold tracking-wider text-slate-400 uppercase")}>{modelOf(data, t.vm)}</span>
+        <span className={cn("font-sans text-[10px] font-normal text-muted-foreground", business && "text-[9px] font-semibold tracking-wider text-slate-400 uppercase")}>{modelOf(data, t.vm, t.automatic)}</span>
       </div>
       {Array.from({ length: ROUTER_PORTS }, (_, i) => routerPort(i)).map((port, i) => (
         <RouterPort key={port} id={id} data={data} port={port} i={i} view={view} />

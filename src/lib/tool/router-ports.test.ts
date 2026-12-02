@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { routerPortsOf } from "./router-ports";
-import { autoRouter, cable, lan, machine, realRouter, switchNode } from "@/test/builders";
+import { autoRouter, cable, hubNode, lan, machine, realRouter, switchNode } from "@/test/builders";
 import { trunkStripes } from "./vlans";
 
 const office = lan("office");
@@ -57,7 +57,10 @@ describe("other routers", () => {
     ]);
   });
 
-  test("an automatic router has no ports to show", () => {
-    expect(routerPortsOf([autoRouter("r")], [], [], {})).toEqual({});
+  test("an automatic router has its ports too: the network cabled to each, a hub's by its name", () => {
+    const hub = hubNode("servers", {}, away);
+    const view = routerPortsOf([hub, autoRouter("r", away)], [cable("c", "r", "servers", { sourceHandle: "eth1", targetHandle: "p1" })], [], { r: [["servers", "10.10.1.1"]] }).r;
+    expect(view.interfaces).toEqual([{ name: "eth1", network: "servers", ip: "10.10.1.1", color: "#74c0fc" }]);
+    expect(routerPortsOf([machine("web")], [], [], {})).toEqual({});
   });
 });

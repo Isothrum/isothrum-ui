@@ -17,6 +17,7 @@ function copyOf(n: Exclude<LabNode, { type: "note" }>, id: string, position: XYP
   const name = freeName(trimEnd(n.data.name, "0123456789") || "copy", all);
   if (n.type === "lan") return { ...n, id, position, selected: true, data: { ...n.data, name, cidr: `10.10.${String(takeThird(used))}.0/24` } };
   if (n.type === "machine") return { ...n, id, position, selected: true, data: { ...n.data, name, pins: undefined } };
+  if (n.data.hub) return { ...n, id, position, selected: true, data: { ...n.data, name, ports: [...n.data.ports], hub: { ...n.data.hub, cidr: `10.10.${String(takeThird(used))}.0/24` } } };
   return { ...n, id, position, selected: true, data: { ...n.data, name, vlans: n.data.vlans.map((v) => ({ ...v })), ports: [...n.data.ports] } };
 }
 

@@ -1,10 +1,10 @@
 import { droppedOf, mayHoldCompose, type Dropped } from "@/lib/tool/compose-import";
 import type { DragEvent, MouseEvent, RefObject } from "react";
 import type { XYPosition } from "@xyflow/react";
-import { LAN_TOOL, NOTE_TOOL, SWITCH_TOOL } from "@/lib/tool/blocks";
-import { newLan, newNote } from "@/lib/tool/create";
+import { HUB_TOOL, NOTE_TOOL, SWITCH_TOOL } from "@/lib/tool/blocks";
+import { newNote } from "@/lib/tool/create";
 import { isLan, unselected, type LabNode, type LanNode } from "@/lib/tool/model";
-import { paletteSpot, placeAppliance, placeMachine, placeSwitch } from "@/lib/tool/placement";
+import { paletteSpot, placeAppliance, placeHub, placeMachine, placeSwitch } from "@/lib/tool/placement";
 import type { Preset } from "@/lib/tool/presets";
 import type { Lab } from "./use-lab";
 import type { Tools } from "./use-tools";
@@ -26,7 +26,7 @@ interface Deps {
   importCompose?: (dropped: Dropped) => void;
 }
 
-/** Placing devices, LANs, switches and notes: by a click on the canvas with a tool, or a drop. */
+/** Placing devices, hubs, switches and notes: by a click on the canvas with a tool, or a drop. */
 export function usePlacement({ lab, lans, tools, presets, canvasRef, screenToFlowPosition, closeMenus, importGns3, importCompose }: Deps) {
   const { setNodes } = lab;
   function addPreset(presetId: string, at?: XYPosition) {
@@ -44,10 +44,10 @@ export function usePlacement({ lab, lans, tools, presets, canvasRef, screenToFlo
   /** Places the active tool, centered on the pointer; then back to selecting, as Excalidraw does after a shape. */
   function place(tool: string, e: MouseEvent) {
     const at = () => screenToFlowPosition({ x: e.clientX, y: e.clientY });
-    // LANs go first in the list, so they are drawn under the machines; notes on top of everything, so they can sit over a LAN.
-    if (tool === LAN_TOOL) {
+    // Notes go on top of everything, so they can sit over a LAN area.
+    if (tool === HUB_TOOL) {
       const center = at();
-      setNodes((ns) => [{ ...newLan(center, ns), selected: true }, ...unselected(ns)]);
+      setNodes((ns) => placeHub(center, ns));
     } else if (tool === NOTE_TOOL) {
       const { x, y } = at();
       setNodes((ns) => [...unselected(ns), newNote({ x: x - 100, y: y - 45 })]);

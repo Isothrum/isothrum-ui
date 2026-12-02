@@ -4,7 +4,7 @@ import { composeLab, composeOf, importCompose, type Dropped } from "@/lib/tool/c
 import type { Engine } from "@/lib/tool/engine";
 import { EXAMPLES } from "@/lib/tool/examples";
 import { Gns3ImportError, fromGns3 } from "@/lib/tool/gns3-import";
-import { isLan, isMachine, type CableData, type Draft, type MachineData } from "@/lib/tool/model";
+import { isHub, isLan, isMachine, isSwitch, type CableData, type Draft, type MachineData } from "@/lib/tool/model";
 import type { EditorText } from "@/lib/tool/text";
 import { replaceLab, type Lab } from "./use-lab";
 
@@ -78,7 +78,7 @@ export function useLabActions(lab: Lab, fitWhenDrawn: (options?: { padding: numb
         replaceLab(lab, opened);
         fitWhenDrawn({ padding: 0.3, maxZoom: 1 });
         const notes = read.notes.length ? [t.toasts.composeNotes(read.notes.length)] : [];
-        setToast([t.toasts.composeOpened(opened.name, read.machines.length, opened.nodes.filter(isLan).length), ...notes, t.toasts.undoBringsBack].join(" "));
+        setToast([t.toasts.composeOpened(opened.name, read.machines.length, opened.nodes.filter((n) => isSwitch(n) && isHub(n)).length), ...notes, t.toasts.undoBringsBack].join(" "));
       } catch {
         setToast(t.toasts.composeUnreadable);
       }

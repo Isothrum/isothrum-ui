@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { composeLab, composeOf, isComposeFile, mayHoldCompose, type Imported } from "./compose-import";
-import { isLan, isMachine } from "./model";
+import { isHub, isMachine, isSwitch, type SwitchNode } from "./model";
 import { compile } from "@/test/builders";
 import { shippedEngine, verdict } from "@/test/shipped-engine";
 
@@ -33,14 +33,36 @@ describe("isComposeFile", () => {
 });
 
 describe("composeLab", () => {
-  test("draws each network used as a LAN, a service on one network inside it, one on several under them with a cable to each", async () => {
+  test("draws each network used as a hub, a service on one network under it, one on several over them, each cabled to a port of its own", async () => {
     const lab = composeLab(await read(SHOP));
     expect(lab.name).toBe("shop");
-    expect(lab.nodes.filter(isLan).map((l) => [l.data.name, l.data.internet])).toEqual([["front", true], ["back", false], ["net", true]]);
+    const hubs = lab.nodes.filter((n): n is SwitchNode => isSwitch(n) && isHub(n));
+    expect(hubs.map((h) => [h.id, h.data.name, h.data.hub?.internet])).toEqual([["h-front", "front", true], ["h-back", "back", false], ["h-net", "net", true]]);
+    expect(new Set(hubs.map((h) => h.data.hub?.cidr)).size).toBe(3);
     const at = Object.fromEntries(lab.nodes.filter(isMachine).map((m) => [m.data.name, m.position.y]));
     expect(at.db).toBe(at.job);
-    expect(at.web).toBeGreaterThan(at.db + 200);
-    expect(lab.edges.map((e) => [e.source, e.target])).toEqual([["m-web", "l-front"], ["m-web", "l-back"]]);
+    expect(at.db).toBeGreaterThan(hubs[0].position.y + 100);
+    expect(at.web).toBeLessThan(hubs[0].position.y - 100);
+    expect(lab.edges.map((e) => [e.source, e.sourceHandle, e.target]).sort((a, b) => [a[0], a[2]].join().localeCompare([b[0], b[2]].join()))).toEqual([
+      ["m-db", "top", "h-back"],
+      ["m-job", "top", "h-net"],
+      ["m-web", "bottom", "h-back"],
+      ["m-web", "bottom", "h-front"],
+    ]);
+    // No port takes two cables.
+    const ports = lab.edges.map((e) => [e.target, e.targetHandle].join());
+    expect(new Set(ports).size).toBe(ports.length);
+  });
+
+  test("a network with more services than a hub has ports gets a hub wide enough for them all", async () => {
+    const services = Array.from({ length: 11 }, (_, i) => ["  s", String(i), ":\n    image: alpine\n    networks: [big]\n"].join(""));
+    const many = ["services:\n", ...services, "networks:\n  big:\n"].join("");
+    const lab = composeLab(await read(many));
+    const [hub] = lab.nodes.filter(isSwitch);
+    expect(hub.data.ports.length).toBeGreaterThanOrEqual(11);
+    expect(new Set(lab.edges.map((e) => e.targetHandle)).size).toBe(11);
+    const v = await verdict(JSON.parse(JSON.stringify(compile(lab.nodes, lab.edges, lab.name))));
+    expect(v.ok).toBe(true);
   });
 
   test("the drawing is the Compose file's lab: same machines on the same networks, and nothing for Isoloom to fix", async () => {

@@ -1,19 +1,21 @@
 "use client";
 
 import { Check, ChevronDown, X } from "lucide-react";
-import type { Block, BlockOption } from "@/lib/tool/blocks";
+import { HUB_TOOL, type Block, type BlockOption } from "@/lib/tool/blocks";
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DeviceIcon } from "./canvas/device-icon";
 import { PRESET_MIME } from "./hooks/use-placement";
 import { useText } from "./text";
 
-/** A kind's picture: the device's, or the switch's ports. */
+/** A kind's picture: the device's, the hub's ports (one network, one color) or the switch's (two VLANs). */
 function BlockIcon({ option }: Readonly<{ option: BlockOption }>) {
   if (option.preset) return <DeviceIcon data={option.preset.data} size="sm" />;
+  const hub = option.tool === HUB_TOOL;
+  const ports = hub ? ["#1971c2", "#1971c2", "#1971c2", "#1971c2"] : ["#7048e8", "#7048e8", "#2f9e44", "#2f9e44"];
   return (
-    <span className="flex size-8 shrink-0 items-center justify-center gap-[2px] rounded-md ring-1 ring-foreground/10" style={{ backgroundColor: "var(--pastel-violet)" }} aria-hidden>
-      {["#7048e8", "#7048e8", "#2f9e44", "#2f9e44"].map((c, i) => (
+    <span className="flex size-8 shrink-0 items-center justify-center gap-[2px] rounded-md ring-1 ring-foreground/10" style={{ backgroundColor: hub ? "var(--pastel-blue)" : "var(--pastel-violet)" }} aria-hidden>
+      {ports.map((c, i) => (
         <span key={i} className="h-3 w-1 rounded-[1px]" style={{ background: c }} />
       ))}
     </span>

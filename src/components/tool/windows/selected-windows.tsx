@@ -2,7 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { machineEnds, networkOfCable } from "@/lib/tool/cables";
-import { hasScreen, isSwitch, unselected, type CableEdge, type LanNode, type MachineNode } from "@/lib/tool/model";
+import { cleanName, hasScreen, isSwitch, unselected, type CableEdge, type LanNode, type MachineNode, type SwitchNode } from "@/lib/tool/model";
 import { nameById } from "@/lib/tool/selection";
 import { vlanName } from "@/lib/tool/vlans";
 import { cn } from "@/lib/utils";
@@ -79,6 +79,52 @@ export function LanWindow({ e, lan }: Readonly<{ e: EditorModel; lan: LanNode }>
               busy={desk.actions.busy}
               all
               suspended={cut ? e.t.link.lanSuspended(cut) : null}
+              onSuspend={() => void desk.actions.linkAct(name, undefined, "suspend")}
+              onResume={() => void desk.actions.linkAct(name, undefined, "resume")}
+            />
+          </>
+        )}
+      </div>
+    </FloatingWindow>
+  );
+}
+
+/**
+ * A hub's window: its network's name, block and whether it reaches the internet, and in the
+ * desktop app capturing its traffic and suspending its links.
+ */
+export function HubWindow({ e, hub }: Readonly<{ e: EditorModel; hub: SwitchNode & { data: { hub: { cidr: string; internet: boolean } } } }>) {
+  const { lab, desk, t } = e;
+  const name = hub.data.name;
+  const net = hub.data.hub;
+  const running = desk.state.run === "running";
+  const { captures, capture, stopCapture } = desk.captures;
+  const cut = desk.live.links.filter((l) => l.network === name).length;
+  const set = (patch: Partial<typeof net>) => { e.flow.updateNodeData(hub.id, { hub: { ...net, ...patch } }); };
+  return (
+    <FloatingWindow title={t.windows.hub(name)} side="left" width={280} onClose={() => { lab.setNodes((ns) => unselected(ns)); }}>
+      <div className="flex flex-col gap-4 p-4 text-sm">
+        <label className="flex flex-col gap-1">
+          <span className="text-muted-foreground">{t.windows.hubName}</span>
+          <input className={cn(field, "font-mono")} value={name} onChange={(ev) => { e.flow.updateNodeData(hub.id, { name: cleanName(ev.target.value) }); }} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-muted-foreground">{t.canvas.addressBlock}</span>
+          <input className={cn(field, "font-mono")} value={net.cidr} onChange={(ev) => { set({ cidr: ev.target.value.replace(/[^0-9./]/g, "") }); }} />
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={net.internet} onChange={(ev) => { set({ internet: ev.target.checked }); }} />
+          <span>{t.windows.hubInternet}</span>
+        </label>
+        <p className="text-xs text-muted-foreground">{t.windows.hubNote}</p>
+        {e.invoke && (
+          <>
+            <CaptureControl network={name} running={running} capturing={name in captures} file={captures[name]} onStart={() => void capture(name)} onStop={() => void stopCapture(name)} />
+            <LinkControl
+              running={running}
+              busy={desk.actions.busy}
+              all
+              suspended={cut ? t.link.lanSuspended(cut) : null}
               onSuspend={() => void desk.actions.linkAct(name, undefined, "suspend")}
               onResume={() => void desk.actions.linkAct(name, undefined, "resume")}
             />

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
-import { LAN_TOOL, NOTE_TOOL, SWITCH_TOOL } from "@/lib/tool/blocks";
+import { HUB_TOOL, NOTE_TOOL, SWITCH_TOOL } from "@/lib/tool/blocks";
 import { PRESETS } from "@/lib/tool/presets";
 import { press, textField } from "@/test/hooks";
 import { useToolKeys, useTools } from "./use-tools";
@@ -37,7 +37,7 @@ describe("useTools", () => {
 
   test.each([
     ["s", SWITCH_TOOL],
-    ["L", LAN_TOOL],
+    ["L", HUB_TOOL],
     ["t", NOTE_TOOL],
     ["1", PRESETS[0].id],
     ["0", PRESETS[9].id],

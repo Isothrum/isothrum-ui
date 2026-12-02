@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { LAN_TOOL, NOTE_TOOL, SWITCH_TOOL, allPresets, deviceBlocks, hintFor, toolLabel } from "./blocks";
+import { HUB_TOOL, NOTE_TOOL, SWITCH_TOOL, allPresets, deviceBlocks, hintFor, toolLabel } from "./blocks";
 import { PRESETS, type Preset } from "./presets";
 import { en } from "./text/en";
 
@@ -8,12 +8,13 @@ const blocks = deviceBlocks(allPresets([mine]), [mine], en);
 const options = (id: string) => blocks.find((b) => b.id === id)?.options ?? [];
 
 describe("deviceBlocks", () => {
-  test("has the switch, router, firewall and machine blocks, then the saved devices", () => {
-    expect(blocks.map((b) => b.id)).toEqual(["switch", "router", "firewall", "machine", "mine"]);
+  test("has the hub, switch, router, firewall and machine blocks, then the saved devices", () => {
+    expect(blocks.map((b) => b.id)).toEqual(["hub", "switch", "router", "firewall", "machine", "mine"]);
     expect(deviceBlocks(PRESETS, [], en).map((b) => b.id)).not.toContain("mine");
   });
 
-  test("the switch and the router blocks each place one thing, the simplest", () => {
+  test("the hub, the switch and the router blocks each place one thing, the simplest", () => {
+    expect(options("hub").map((o) => [o.tool, o.key])).toEqual([[HUB_TOOL, "L"]]);
     expect(options("switch").map((o) => [o.tool, o.key])).toEqual([[SWITCH_TOOL, "S"]]);
     expect(options("router").map((o) => o.tool)).toEqual(["router"]);
   });
@@ -44,8 +45,8 @@ describe("deviceBlocks", () => {
 });
 
 describe("toolLabel", () => {
-  test("names the LAN, switch and note tools", () => {
-    expect([LAN_TOOL, SWITCH_TOOL, NOTE_TOOL].map((t) => toolLabel(t, PRESETS, en)?.label)).toEqual(["LAN", "Switch", "Note"]);
+  test("names the hub, switch and note tools", () => {
+    expect([HUB_TOOL, SWITCH_TOOL, NOTE_TOOL].map((t) => toolLabel(t, PRESETS, en)?.label)).toEqual(["Hub", "Switch", "Note"]);
   });
 
   test("names a device by its preset, and nothing when no tool or an unknown one is picked", () => {
@@ -63,7 +64,7 @@ describe("hintFor", () => {
   const state = { hand: false, nodes: 0, edges: 0 };
 
   test("says how to place the tool picked", () => {
-    expect(hintFor(LAN_TOOL, "LAN", state, en)).toBe(en.hints.lan);
+    expect(hintFor(HUB_TOOL, "Hub", state, en)).toBe(en.hints.hub);
     expect(hintFor(NOTE_TOOL, "Note", state, en)).toBe(en.hints.note);
     expect(hintFor("web", "Web server", state, en)).toBe(en.hints.place("Web server"));
   });

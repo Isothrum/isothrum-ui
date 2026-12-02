@@ -1,6 +1,6 @@
 import { canvasIssues, type IssueText } from "./issues";
 import type { Plan } from "./engine";
-import { isLan, isMachine, nodeName, type CableEdge, type LabNode } from "./model";
+import { isHub, isLan, isMachine, nodeName, type CableEdge, type LabNode } from "./model";
 
 /** What is selected: one thing opens its window; several open the "selection" window instead. */
 export function selectionOf(nodes: LabNode[], edges: CableEdge[]) {
@@ -14,6 +14,7 @@ export function selectionOf(nodes: LabNode[], edges: CableEdge[]) {
     count,
     machine: only && isMachine(only) ? only : undefined,
     lan: only && isLan(only) ? only : undefined,
+    hub: only && isHub(only) ? only : undefined,
     edge: count === 1 ? selectedEdges.at(0) : undefined,
   };
 }

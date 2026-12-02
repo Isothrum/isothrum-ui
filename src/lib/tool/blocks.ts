@@ -1,15 +1,15 @@
 import { PRESETS, shortcutOf, type Preset } from "./presets";
 import type { EditorText } from "./text";
 
-/** The toolbar's blocks: a switch, a router, a firewall, a machine (container or VM), and the saved devices. */
+/** The toolbar's blocks: a hub, a switch, a router, a firewall, a machine (container or VM), and the saved devices. */
 
 /** The switch tool's id in the toolbar (devices use their preset ids). */
 export const SWITCH_TOOL = "switch";
-/** The LAN tool's id in the toolbar. */
-export const LAN_TOOL = "lan";
+/** The hub tool's id in the toolbar: a network of its own, machines cabled to its ports. */
+export const HUB_TOOL = "hub";
 export const NOTE_TOOL = "note";
 
-/** One kind a block places: a preset (a device), or the switch tool. */
+/** One kind a block places: a preset (a device), the hub tool or the switch tool. */
 export interface BlockOption {
   tool: string;
   label: string;
@@ -48,7 +48,10 @@ export function deviceBlocks(presets: Preset[], mine: Preset[], t: EditorText): 
       return p ? [{ tool: p.id, ...presetText(p, t), preset: p, key: shortcutOf(p.id), ...(section && { section }) }] : [];
     });
   const switchTool: BlockOption = { tool: SWITCH_TOOL, label: t.toolbar.switch, hint: t.toolbar.switchTitle, key: "S" };
+  const hubTool: BlockOption = { tool: HUB_TOOL, label: t.toolbar.hub, hint: t.toolbar.hubTitle, key: "L" };
   const blocks: Block[] = [
+    // A network is a device now: a hub (one network), or a switch (VLANs).
+    { id: "hub", label: t.toolbar.blocks.hub, options: [hubTool] },
     // One switch and one router, the simplest of each: the FRR and Cisco ones aren't offered (a lab that has one still opens).
     { id: "switch", label: t.toolbar.blocks.switch, options: [switchTool] },
     { id: "router", label: t.toolbar.blocks.router, options: kinds(["router"]) },
@@ -64,9 +67,9 @@ export function deviceBlocks(presets: Preset[], mine: Preset[], t: EditorText): 
   return blocks;
 }
 
-/** What the tool being placed is called, if any (a LAN, a switch, a note, or a device). */
+/** What the tool being placed is called, if any (a hub, a switch, a note, or a device). */
 export function toolLabel(tool: string | null, presets: Preset[], t: EditorText): { label: string } | undefined {
-  if (tool === LAN_TOOL) return { label: t.toolbar.lan };
+  if (tool === HUB_TOOL) return { label: t.toolbar.hub };
   if (tool === SWITCH_TOOL) return { label: t.toolbar.switch };
   if (tool === NOTE_TOOL) return { label: t.toolbar.note };
   const picked = presets.find((p) => p.id === tool);
@@ -79,7 +82,7 @@ export const allPresets = (mine: Preset[]): Preset[] => [...PRESETS, ...mine];
 /** The line under the toolbar: what a click does now. */
 export function hintFor(tool: string | null, label: string | undefined, state: { hand: boolean; nodes: number; edges: number }, t: EditorText): string {
   if (label !== undefined) {
-    if (tool === LAN_TOOL) return t.hints.lan;
+    if (tool === HUB_TOOL) return t.hints.hub;
     return tool === NOTE_TOOL ? t.hints.note : t.hints.place(label);
   }
   if (state.hand) return t.hints.hand;

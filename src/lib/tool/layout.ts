@@ -173,7 +173,7 @@ function side(lan: LanNode, m: MachineNode): Side {
   return d.y < 0 ? "top" : "bottom";
 }
 
-/** Where a cable leaves a machine: an appliance's port, or the top or bottom facing the other end. */
+/** Where a cable leaves a machine: a router's or firewall's port (a router's cables then take its ports, one each: `migrateEdges`), or the top or bottom facing the other end. */
 function handle(m: MachineNode, other: LabNode): string {
   if (m.data.icon === "router" || m.data.icon === "shield") return "port";
   return centerOf(other).y < centerOf(m).y ? "top" : "bottom";

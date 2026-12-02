@@ -6,13 +6,13 @@
  */
 export const en = {
   toolbar: {
-    blocks: { switch: "Switch", router: "Router", firewall: "Firewall", machine: "Machine", container: "Containers", vm: "Virtual machines", mine: "My devices" },
+    blocks: { hub: "Hub", switch: "Switch", router: "Router", firewall: "Firewall", machine: "Machine", container: "Containers", vm: "Virtual machines", mine: "My devices" },
     kindsOf: (block: string) => `Kinds of ${block.toLowerCase()}`,
     devices: "Devices",
     hand: "Hand: move the canvas",
     select: "Selection: select, move, delete",
-    lan: "LAN",
-    lanTitle: "LAN / VLAN: an area; machines inside it get an address on it",
+    hub: "Hub",
+    hubTitle: "Hub: one network; cable machines to its ports",
     switch: "Switch",
     switchTitle: "Switch: ports in VLANs, and a trunk",
     note: "Note",
@@ -26,7 +26,7 @@ export const en = {
   },
   /** The line under the toolbar. */
   hints: {
-    lan: "Click on the canvas to place a LAN; machines inside it get an address on it. Double-click its name or range to edit it.",
+    hub: "Click on the canvas to place a hub: one network. Cable machines to its ports; double-click its name or range to edit it.",
     note: "Click on the canvas to place a note, then double-click it to write. Notes stay in the editor, not in isoloom.yml.",
     place: (device: string) => `Click on the canvas to place a ${device.toLowerCase()}. Esc to cancel.`,
     hand: "Drag to move the canvas. Press V to select again.",
@@ -35,7 +35,7 @@ export const en = {
   },
   /** The built-in devices of the toolbar, by preset id. Without a hint, the hint is what the device runs (its OS or image). */
   devices: {
-    router: { label: "Router", hint: "automatic: its networks reach each other" },
+    router: { label: "Router", hint: "its networks reach each other; cable a port to each" },
     "router-frr": { label: "Router (FRR)", hint: "FRRouting container you configure" },
     firewall: { label: "Firewall", hint: "nftables on Alpine" },
     container: { label: "Linux container" },
@@ -126,6 +126,10 @@ export const en = {
   windows: {
     machine: "Machine",
     lan: (lan: string) => `LAN ${lan}`,
+    hub: (lan: string) => `Network ${lan}`,
+    hubName: "Network name",
+    hubInternet: "Reaches the internet",
+    hubNote: "Every machine cabled to one of its ports is on this network.",
     cable: (a: string, b: string) => `Cable ${a} ↔ ${b}`,
     portOn: (machine: string) => `Port on ${machine}`,
     cableNote: "Each cable is its own small network (a /29); the two ends get its first two addresses.",
@@ -218,6 +222,7 @@ export const en = {
     hosts: (n: number) => (n === 1 ? "1 host" : `${String(n)} hosts`),
     roles: { router: "Router", firewall: "Firewall", workstation: "Workstation", server: "Server", desktop: "Desktop", host: "Host" },
     switchModel: (ports: number) => `Switch · ${String(ports)} ports`,
+    hubModel: (ports: number) => `Hub · ${String(ports)} ports`,
     live: {
       up: "Running",
       starting: "Starting",

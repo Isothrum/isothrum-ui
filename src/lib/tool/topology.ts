@@ -1,6 +1,6 @@
 import { tcOf, type Tc } from "./conditions";
 import { lansAround } from "./geometry";
-import { idleByDefault, isLan, isMachine, isSwitch, type CableEdge, type LabNode, type MachineData } from "./model";
+import { idleByDefault, isHub, isLan, isMachine, isSwitch, type CableEdge, type LabNode, type MachineData, type SwitchNode } from "./model";
 import { readPorts, type Service } from "./ports";
 import { accessVlan, isTrunkPort, switchLans, vlanName } from "./vlans";
 
@@ -13,7 +13,15 @@ function join(membership: Membership, machine: string, lan: string): void {
   membership.set(machine, (membership.get(machine) ?? new Set()).add(lan));
 }
 
-/** A machine on a switch port joins the port's VLAN; on the trunk, every VLAN of the switch. */
+/** The networks a port of a switch or hub carries: a hub's own, the trunk's every VLAN, an access port's VLAN. */
+function networksOnPort(sw: SwitchNode, handle: string | null | undefined): string[] {
+  if (isHub(sw)) return sw.data.name ? [sw.data.name] : [];
+  if (isTrunkPort(sw, handle)) return sw.data.vlans.map((v) => vlanName(v.id));
+  const vlan = accessVlan(sw, handle);
+  return vlan === null ? [] : [vlanName(vlan)];
+}
+
+/** A machine on a hub's port joins the hub's network; on a switch port, the port's VLAN (on the trunk, every VLAN of the switch). */
 function joinSwitchPorts(membership: Membership, e: CableEdge, byId: Map<string, LabNode>): void {
   const a = byId.get(e.source);
   const b = byId.get(e.target);
@@ -22,12 +30,7 @@ function joinSwitchPorts(membership: Membership, e: CableEdge, byId: Map<string,
     [b, a, e.sourceHandle],
   ] as const) {
     if (!m || !sw || !isMachine(m) || !isSwitch(sw)) continue;
-    if (isTrunkPort(sw, handle)) {
-      for (const v of sw.data.vlans) join(membership, m.id, vlanName(v.id));
-    } else {
-      const vlan = accessVlan(sw, handle);
-      if (vlan !== null) join(membership, m.id, vlanName(vlan));
-    }
+    for (const net of networksOnPort(sw, handle)) join(membership, m.id, net);
   }
 }
 
@@ -83,12 +86,15 @@ interface Net {
   vlan?: number;
 }
 
-/** The LAN areas, and each switch's VLANs, which nest under it in isoloom.yml (`sw1.vlan10`). */
+/** The LAN areas, the hubs (each one network), and each switch's VLANs, which nest under it in isoloom.yml (`sw1.vlan10`). */
 function networksOf(nodes: LabNode[], edges: CableEdge[]): Record<string, Net> {
   const lans = nodes.filter(isLan).filter((l) => l.data.name);
   const networks: Record<string, Net> = Object.fromEntries(
     lans.map((l) => [l.data.name, { cidr: l.data.cidr.trim(), internet: l.data.internet, tc: tcOf(l.data.tc) }]),
   );
+  for (const hub of nodes.filter(isHub).filter((h) => h.data.name)) {
+    networks[hub.data.name] = { cidr: hub.data.hub.cidr.trim(), internet: hub.data.hub.internet };
+  }
   const nameOfGroup = switchLans(nodes, edges);
   for (const sw of nodes.filter(isSwitch)) {
     for (const v of sw.data.vlans) {

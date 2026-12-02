@@ -1,5 +1,5 @@
 import type { XYPosition } from "@xyflow/react";
-import { LAN_BEHAVIOR, LAN_H, LAN_W, freeName, isLan, uid, type LabNode, type LanData, type LanNode, type MachineData, type MachineNode, type NoteNode, type SwitchNode } from "./model";
+import { LAN_BEHAVIOR, LAN_H, LAN_W, SWITCH_H, SWITCH_PORTS, SWITCH_W, freeName, isHub, isLan, uid, type LabNode, type LanNode, type MachineData, type MachineNode, type NoteNode, type SwitchNode } from "./model";
 import type { Preset } from "./presets";
 
 /** New nodes, as the toolbar places them. */
@@ -30,6 +30,21 @@ export function newSwitch(center: XYPosition, nodes: LabNode[]): SwitchNode {
   };
 }
 
+/** A hub's fields: one network named `name`, on `cidr`, every port on it. */
+export function hubData(name: string, cidr: string, internet = true): SwitchNode["data"] {
+  return { name, vlans: [], ports: Array.from({ length: SWITCH_PORTS }, () => null), hub: { cidr, internet } };
+}
+
+/** A new hub centered on `center`: a network of its own (`lan1`, `lan2`...) with the next free 10.10.<n>.0/24. */
+export function newHub(center: XYPosition, nodes: LabNode[]): SwitchNode {
+  return {
+    id: uid("s"),
+    type: "switch",
+    position: { x: center.x - SWITCH_W / 2, y: center.y - SWITCH_H / 2 },
+    data: hubData(freeName("lan", nodes), `10.10.${String(freeThird(nodes))}.0/24`),
+  };
+}
+
 export function newMachine(preset: Preset, position: XYPosition, nodes: LabNode[]): MachineNode {
   const name = freeName(preset.prefix, nodes);
   const data: MachineData = { ...preset.data, name };
@@ -40,22 +55,28 @@ export function newMachine(preset: Preset, position: XYPosition, nodes: LabNode[
   return { id: uid("m"), type: "machine", position, data };
 }
 
-/** The third number of each LAN's 10.10.<n>.0/24 block. */
+/** The third number of each LAN's and each hub's 10.10.<n>.0/24 block. */
 export function usedThirds(nodes: LabNode[]): Set<number> {
+  const blocks = [...nodes.filter(isLan).map((n) => n.data.cidr), ...nodes.filter(isHub).map((n) => n.data.hub.cidr)];
   return new Set(
-    nodes
-      .filter(isLan)
-      .map((n) => /^10\.10\.(\d+)\./.exec(n.data.cidr)?.[1])
+    blocks
+      .map((cidr) => /^10\.10\.(\d+)\./.exec(cidr)?.[1])
       .filter(Boolean)
       .map(Number),
   );
 }
 
-/** A new LAN centered on `center`, with the next free 10.10.<n>.0/24. */
-export function newLan(center: XYPosition, nodes: LabNode[]): LanNode {
+/** The first `n` no LAN or hub uses yet in 10.10.<n>.0/24. */
+function freeThird(nodes: LabNode[]): number {
   const used = usedThirds(nodes);
   let third = 1;
   while (used.has(third)) third++;
+  return third;
+}
+
+/** A LAN area centered on `center`, with the next free 10.10.<n>.0/24 (the toolbar no longer places one: a hub is the network now; labs drawn before still have them). */
+export function newLan(center: XYPosition, nodes: LabNode[]): LanNode {
+  const third = freeThird(nodes);
   return {
     ...LAN_BEHAVIOR,
     id: uid("l"),
@@ -64,20 +85,5 @@ export function newLan(center: XYPosition, nodes: LabNode[]): LanNode {
     width: LAN_W,
     height: LAN_H,
     data: { name: freeName("lan", nodes), cidr: `10.10.${String(third)}.0/24`, internet: true },
-  };
-}
-
-/**
- * A LAN that hangs under a device placed at `center` (a router or a switch): the device sits on
- * its top edge, toward the right, so the LAN's label (top left) stays clear and clickable.
- */
-export function lanBelow(center: XYPosition, nodes: LabNode[], data?: Partial<LanData>, size = { w: LAN_W, h: LAN_H }): LanNode {
-  const lan = newLan({ x: center.x, y: center.y + size.h / 2 }, nodes);
-  return {
-    ...lan,
-    width: size.w,
-    height: size.h,
-    position: { x: center.x - size.w * 0.74, y: center.y },
-    data: { ...lan.data, ...data },
   };
 }

@@ -2,13 +2,13 @@ import type { EditorText } from "./en";
 
 export const de: EditorText = {
   toolbar: {
-    blocks: { switch: "Switch", router: "Router", firewall: "Firewall", machine: "Maschine", container: "Container", vm: "Virtuelle Maschinen", mine: "Meine Geräte" },
+    blocks: { hub: "Hub", switch: "Switch", router: "Router", firewall: "Firewall", machine: "Maschine", container: "Container", vm: "Virtuelle Maschinen", mine: "Meine Geräte" },
     kindsOf: (block) => `Arten: ${block}`,
     devices: "Geräte",
     hand: "Hand: Arbeitsfläche verschieben",
     select: "Auswahl: auswählen, verschieben, löschen",
-    lan: "LAN",
-    lanTitle: "LAN / VLAN: ein Bereich; Maschinen darin erhalten dort eine Adresse",
+    hub: "Hub",
+    hubTitle: "Hub: ein Netz; Maschinen an seine Ports kabeln",
     switch: "Switch",
     switchTitle: "Switch: Ports in VLANs und ein Trunk",
     note: "Notiz",
@@ -21,7 +21,7 @@ export const de: EditorText = {
     redoTitle: "Wiederholen · Strg/⌘ Umschalt Z",
   },
   hints: {
-    lan: "Auf die Arbeitsfläche klicken, um ein LAN zu platzieren; Maschinen darin erhalten dort eine Adresse. Name oder Bereich doppelklicken, um sie zu bearbeiten.",
+    hub: "Auf die Arbeitsfläche klicken, um einen Hub zu platzieren: ein Netz. Maschinen an seine Ports kabeln; Name oder Bereich doppelklicken, um sie zu bearbeiten.",
     note: "Auf die Arbeitsfläche klicken, um eine Notiz zu platzieren, dann doppelklicken, um zu schreiben. Notizen bleiben im Editor, nicht in der isoloom.yml.",
     place: (device) => `${device}: zum Platzieren auf die Arbeitsfläche klicken. Esc zum Abbrechen.`,
     hand: "Ziehen, um die Arbeitsfläche zu verschieben. V drücken, um wieder auszuwählen.",
@@ -29,7 +29,7 @@ export const de: EditorText = {
     select: "Auf der Arbeitsfläche ziehen, um mehrere Maschinen auszuwählen: Entf oder Strg/⌘ C, V, D. Leertaste halten, um die Arbeitsfläche zu verschieben.",
   },
   devices: {
-    router: { label: "Router", hint: "automatisch: seine Netze erreichen einander" },
+    router: { label: "Router", hint: "seine Netze erreichen einander; je einen Port verkabeln" },
     "router-frr": { label: "Router (FRR)", hint: "FRRouting-Container zum Selbstkonfigurieren" },
     firewall: { label: "Firewall", hint: "nftables auf Alpine" },
     container: { label: "Linux-Container" },
@@ -119,6 +119,10 @@ export const de: EditorText = {
   windows: {
     machine: "Maschine",
     lan: (lan) => `LAN ${lan}`,
+    hub: (lan) => `Netz ${lan}`,
+    hubName: "Netzname",
+    hubInternet: "Erreicht das Internet",
+    hubNote: "Jede Maschine, die an einem seiner Ports hängt, ist in diesem Netz.",
     cable: (a, b) => `Kabel ${a} ↔ ${b}`,
     portOn: (machine) => `Port an ${machine}`,
     cableNote: "Jedes Kabel ist ein eigenes kleines Netz (ein /29); die beiden Enden erhalten seine ersten zwei Adressen.",
@@ -209,6 +213,7 @@ export const de: EditorText = {
     hosts: (n) => (n === 1 ? "1 Host" : `${String(n)} Hosts`),
     roles: { router: "Router", firewall: "Firewall", workstation: "Arbeitsplatz", server: "Server", desktop: "Desktop", host: "Host" },
     switchModel: (ports) => `Switch · ${String(ports)} Ports`,
+    hubModel: (ports) => `Hub · ${String(ports)} Ports`,
     live: {
       up: "Läuft",
       starting: "Startet",

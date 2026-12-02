@@ -77,8 +77,8 @@ describe("draftFromTopology", () => {
 
   test("cables a router to each LAN it joins, and a machine to the LANs it doesn't sit in", () => {
     expect(cablesFrom("r1")).toEqual([
-      ["port", "lan1", "eth0"],
-      ["port", "lan2", "eth1"],
+      ["eth0", "lan1", "eth0"],
+      ["eth1", "lan2", "eth1"],
     ]);
     expect(cablesFrom("web")).toEqual([["bottom", "lan2", "eth0"]]);
   });

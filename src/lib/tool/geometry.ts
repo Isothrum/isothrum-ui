@@ -1,5 +1,5 @@
 import type { XYPosition } from "@xyflow/react";
-import { LAN_H, LAN_HEADER, LAN_W, MACHINE_H, MACHINE_W, isAppliance, isLan, sizeOf, type LabNode, type LanNode, type MachineNode, type Side } from "./model";
+import { LAN_H, LAN_HEADER, LAN_W, MACHINE_H, MACHINE_W, isAppliance, isLan, isRouter, sizeOf, type LabNode, type LanNode, type MachineNode, type Side } from "./model";
 
 /** Where things sit on the canvas: LAN areas, their borders, and what snaps onto them. */
 
@@ -66,9 +66,12 @@ function sideOf(r: Rect, p: XYPosition): Side | null {
   return null;
 }
 
-/** A node's center, by the size it is drawn at (see `sizeOf`). */
+/**
+ * A node's center, by the size it is drawn at (see `sizeOf`). A router's is read as when routers
+ * were boxes: one saved on a LAN area's edge, or in it, is still there now that it is a faceplate.
+ */
 function drawnCenter(m: LabNode): XYPosition {
-  const { w, h } = sizeOf(m);
+  const { w, h } = isRouter(m) ? { w: MACHINE_W, h: MACHINE_H } : sizeOf(m);
   return { x: m.position.x + w / 2, y: m.position.y + h / 2 };
 }
 
@@ -104,7 +107,7 @@ export function insideLan(p: XYPosition, l: LanNode): boolean {
  */
 export function lansAround(m: MachineNode, nodes: LabNode[]): LanNode[] {
   const c = drawnCenter(m);
-  const onEdge = isAppliance(m) ? lanUnder(m, nodes.filter(isLan))?.lan.id : undefined;
+  const onEdge = isAppliance(m) || isRouter(m) ? lanUnder(m, nodes.filter(isLan))?.lan.id : undefined;
   return nodes.filter(isLan).filter((l) => (!l.data.hidden || l.id === onEdge) && within(lanRect(l), c));
 }
 

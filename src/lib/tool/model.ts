@@ -133,11 +133,15 @@ export type PortMode = number | "trunk" | null;
  * A switch: access ports, each in a VLAN (or none), and one trunk port that carries every VLAN
  * of the switch. Not a machine: it is the network fabric, so it never appears in isoloom.yml;
  * its VLANs do, as networks, and a machine cabled to a port joins the port's VLAN.
+ *
+ * With `hub`, it is a hub: no VLAN, every port on one network, named after the hub (its `name`
+ * is the network's in isoloom.yml), with that network's block and whether it reaches the internet.
  */
 type SwitchData = {
   name: string;
   vlans: Vlan[];
   ports: PortMode[];
+  hub?: { cidr: string; internet: boolean };
 };
 
 /** A note on the canvas: text, a box or an ellipse. Drawing only: never in isoloom.yml. */
@@ -158,19 +162,21 @@ export type CableEdge = Edge<CableData, "cable">;
 
 export const isMachine = (n: LabNode): n is MachineNode => n.type === "machine";
 /**
- * A router you configure (FRR as a container, or a VM): drawn as a faceplate with interfaces,
- * like a switch. The automatic router (kind "router") has no interfaces to show.
+ * A router (the automatic one, FRR as a container, or a VM): drawn as a faceplate with its
+ * ports, like a switch, and on a network by a cable from one of them.
  */
-export const isRealRouter = (n: LabNode): n is MachineNode => isMachine(n) && n.data.icon === "router" && n.data.kind !== "router";
+export const isRouter = (n: LabNode): n is MachineNode => isMachine(n) && n.data.icon === "router";
 export const ROUTER_PORTS = 4;
 export const ROUTER_W = 168;
 export const ROUTER_H = 74;
 export const routerPort = (i: number) => `eth${String(i)}`;
 
-/** Routers and firewalls: one connection point, and they snap onto a LAN's edge. */
-export const isAppliance = (n: LabNode): n is MachineNode => isMachine(n) && (n.data.icon === "router" || n.data.icon === "shield");
+/** A firewall: one connection point for all its cables; near a LAN area's edge it snaps onto it. */
+export const isAppliance = (n: LabNode): n is MachineNode => isMachine(n) && n.data.icon === "shield";
 export const isLan = (n: LabNode): n is LanNode => n.type === "lan";
 export const isSwitch = (n: LabNode): n is SwitchNode => n.type === "switch";
+/** A hub: a switch node with one network and no VLAN (see `SwitchData`). */
+export const isHub = (n: LabNode): n is SwitchNode & { data: { hub: NonNullable<SwitchData["hub"]> } } => isSwitch(n) && !!n.data.hub;
 export const isNote = (n: LabNode): n is NoteNode => n.type === "note";
 /** A node's name as lists show it (a note has none). */
 export const nodeName = (n: LabNode): string => (isNote(n) ? "note" : n.data.name);
@@ -179,6 +185,12 @@ export const SWITCH_PORTS = 8;
 /** A switch's faceplate on the canvas (see `SwitchNodeView`). */
 export const SWITCH_W = 306;
 export const SWITCH_H = 74;
+/** A switch's or hub's width for its number of ports: `SWITCH_W` for eight, a port's step more for each one more. */
+export const switchWidth = (ports: number) => SWITCH_W + Math.max(0, ports - SWITCH_PORTS) * 30;
+/** The middle of port `i` (from 0), from the faceplate's left: where its cable plugs in. */
+export const switchPortX = (i: number) => 26 + i * 30;
+/** The middle of a router's port `i` (from 0), from its faceplate's left. */
+export const routerPortX = (i: number) => 26 + i * 32;
 export const TRUNK = "trunk";
 
 /** A machine's box on the canvas (see `MachineNodeView`). */
@@ -192,9 +204,9 @@ export const LAN_HEADER = 44;
 /** How big a node is drawn: what snapping and "is it inside the LAN" go by. */
 export function sizeOf(n: LabNode): { w: number; h: number } {
   if (n.type === "lan") return { w: n.width ?? LAN_W, h: n.height ?? LAN_H };
-  if (n.type === "switch") return { w: SWITCH_W, h: SWITCH_H };
+  if (n.type === "switch") return { w: switchWidth(n.data.ports.length), h: SWITCH_H };
   if (n.type === "note") return { w: n.width ?? 200, h: n.height ?? 90 };
-  if (n.data.icon === "router" && n.data.kind !== "router") return { w: ROUTER_W, h: ROUTER_H };
+  if (n.data.icon === "router") return { w: ROUTER_W, h: ROUTER_H };
   return { w: MACHINE_W, h: MACHINE_H };
 }
 

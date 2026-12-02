@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Hand, MousePointer2, Network, StickyNote } from "lucide-react";
-import { LAN_TOOL, NOTE_TOOL, hintFor } from "@/lib/tool/blocks";
+import { Hand, MousePointer2, StickyNote } from "lucide-react";
+import { NOTE_TOOL, hintFor } from "@/lib/tool/blocks";
 import { cn } from "@/lib/utils";
 import { DeviceBlock } from "./device-block";
 import type { EditorModel } from "./hooks/use-editor";
@@ -41,7 +41,7 @@ function ModeButtons({ e }: { e: EditorModel }) {
   });
 }
 
-/** A tool of its own (a LAN, a note): picked, it is the next thing a click places. */
+/** A tool of its own (a note): picked, it is the next thing a click places. */
 function ToolButton({ e, tool, label, title, letter, children }: Readonly<{ e: EditorModel; tool: string; label: string; title: string; letter: string; children: ReactNode }>) {
   const { tools } = e;
   return (
@@ -77,20 +77,15 @@ export function Toolbar({ e }: Readonly<{ e: EditorModel }>) {
       <div role="toolbar" aria-label={t.toolbar.devices} className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border bg-popover p-1 shadow-[0_4px_20px_-6px_rgb(0_0_0/0.15)]">
         <ModeButtons e={e} />
         <Separator />
-        {/* The devices as elementary blocks: a LAN, a switch, a router, a firewall, a
+        {/* The devices as elementary blocks: a hub, a switch, a router, a firewall, a
             machine (a container or a VM), and the devices saved from the canvas. A block places
             the kind picked last; its arrow lists the kinds. */}
         <div className="flex items-center gap-0.5">
-          <ToolButton e={e} tool={LAN_TOOL} label={t.toolbar.lan} title={t.toolbar.lanTitle} letter="L">
-            <span className="grid size-8 place-items-center rounded-md border border-dashed border-foreground/40 bg-pastel-blue">
-              <Network className="size-4" aria-hidden />
-            </span>
-          </ToolButton>
-          <Blocks e={e} from={0} to={3} />
+          <Blocks e={e} from={0} to={4} />
         </div>
         <Separator />
         <div className="flex items-center gap-0.5">
-          <Blocks e={e} from={3} />
+          <Blocks e={e} from={4} />
         </div>
         <div className="flex items-center gap-0.5">
           <Separator />

@@ -2,13 +2,13 @@ import type { EditorText } from "./en";
 
 export const fr: EditorText = {
   toolbar: {
-    blocks: { switch: "Switch", router: "Routeur", firewall: "Pare-feu", machine: "Machine", container: "Conteneurs", vm: "Machines virtuelles", mine: "Mes équipements" },
+    blocks: { hub: "Hub", switch: "Switch", router: "Routeur", firewall: "Pare-feu", machine: "Machine", container: "Conteneurs", vm: "Machines virtuelles", mine: "Mes équipements" },
     kindsOf: (block) => `Types : ${block.toLowerCase()}`,
     devices: "Appareils",
     hand: "Main : déplacer le canevas",
     select: "Sélection : sélectionner, déplacer, supprimer",
-    lan: "LAN",
-    lanTitle: "LAN / VLAN : une zone ; les machines à l'intérieur y reçoivent une adresse",
+    hub: "Hub",
+    hubTitle: "Hub : un seul réseau ; câblez les machines à ses ports",
     switch: "Switch",
     switchTitle: "Switch : des ports dans des VLAN, et un trunk",
     note: "Note",
@@ -21,7 +21,7 @@ export const fr: EditorText = {
     redoTitle: "Rétablir · Ctrl/⌘ Maj Z",
   },
   hints: {
-    lan: "Cliquez sur le canevas pour placer un LAN ; les machines à l'intérieur y reçoivent une adresse. Double-cliquez sur son nom ou sa plage pour les modifier.",
+    hub: "Cliquez sur le canevas pour placer un hub : un réseau. Câblez les machines à ses ports ; double-cliquez sur son nom ou sa plage pour les modifier.",
     note: "Cliquez sur le canevas pour placer une note, puis double-cliquez dessus pour écrire. Les notes restent dans l'éditeur, pas dans isoloom.yml.",
     place: (device) => `${device} : cliquez sur le canevas pour l'ajouter. Échap pour annuler.`,
     hand: "Faites glisser pour déplacer le canevas. Appuyez sur V pour revenir à la sélection.",
@@ -29,7 +29,7 @@ export const fr: EditorText = {
     select: "Faites glisser sur le canevas pour sélectionner plusieurs machines : Suppr, ou Ctrl/⌘ C, V, D. Maintenez Espace pour déplacer le canevas.",
   },
   devices: {
-    router: { label: "Routeur", hint: "automatique : ses réseaux communiquent entre eux" },
+    router: { label: "Routeur", hint: "ses réseaux communiquent entre eux ; câblez un port à chacun" },
     "router-frr": { label: "Routeur (FRR)", hint: "conteneur FRRouting que vous configurez" },
     firewall: { label: "Pare-feu", hint: "nftables sur Alpine" },
     container: { label: "Conteneur Linux" },
@@ -119,6 +119,10 @@ export const fr: EditorText = {
   windows: {
     machine: "Machine",
     lan: (lan) => `LAN ${lan}`,
+    hub: (lan) => `Réseau ${lan}`,
+    hubName: "Nom du réseau",
+    hubInternet: "Accès à Internet",
+    hubNote: "Toute machine câblée à l'un de ses ports est sur ce réseau.",
     cable: (a, b) => `Câble ${a} ↔ ${b}`,
     portOn: (machine) => `Port sur ${machine}`,
     cableNote: "Chaque câble est son propre petit réseau (un /29) ; ses deux extrémités en reçoivent les deux premières adresses.",
@@ -209,6 +213,7 @@ export const fr: EditorText = {
     hosts: (n) => (n === 1 ? "1 hôte" : `${String(n)} hôtes`),
     roles: { router: "Routeur", firewall: "Pare-feu", workstation: "Poste de travail", server: "Serveur", desktop: "Bureau", host: "Hôte" },
     switchModel: (ports) => `Switch · ${String(ports)} ports`,
+    hubModel: (ports) => `Hub · ${String(ports)} ports`,
     live: {
       up: "En marche",
       starting: "Démarrage",

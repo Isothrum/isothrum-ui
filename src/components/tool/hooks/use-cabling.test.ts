@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, test } from "vitest";
 import type { LabNode } from "@/lib/tool/model";
-import { autoRouter, cable, lan, machine } from "@/test/builders";
+import { autoRouter, cable, firewall, hubNode, lan, machine } from "@/test/builders";
 import { startWith } from "@/test/hooks";
 import { useCabling, useLabIndex } from "./use-cabling";
 import { useLab } from "./use-lab";
@@ -13,10 +13,10 @@ beforeEach(() => {
 
 const link = (source: string, target: string) => ({ source, target, sourceHandle: null, targetHandle: null });
 
-/** Cabling on the office LAN, web and db away from it, and router r (cabled to web by c1) not yet placed. */
+/** Cabling on the office LAN, web and db away from it, router r (cabled to web by c1) and firewall fw not yet placed. */
 function cabling() {
   const away = { x: 2000, y: 2000 };
-  startWith({ name: "lab", nodes: [lan("office"), machine("web", {}, away), machine("db", {}, away), autoRouter("r", away)], edges: [cable("c1", "r", "web", { sourceHandle: "port" })] });
+  startWith({ name: "lab", nodes: [lan("office"), machine("web", {}, away), machine("db", {}, away), autoRouter("r", away), firewall("fw", away)], edges: [cable("c1", "r", "web", { sourceHandle: "eth0" })] });
   const hook = renderHook(() => {
     const lab = useLab();
     return { lab, cabling: useCabling(lab, useLabIndex(lab.nodes)) };
@@ -58,12 +58,24 @@ describe("useCabling", () => {
     expect(edges()).toEqual([]);
   });
 
-  test("a router dragged near a LAN's border lands on it", () => {
+  test("a firewall dragged near a LAN area's border lands on it; a router stays where it is dragged", () => {
     const { hook } = cabling();
     act(() => {
-      hook.result.current.cabling.onNodesChange([{ type: "position", id: "r", position: { x: 330, y: 100 } }]);
+      hook.result.current.cabling.onNodesChange([
+        { type: "position", id: "fw", position: { x: 330, y: 100 } },
+        { type: "position", id: "r", position: { x: 330, y: 100 } },
+      ]);
     });
-    const r = hook.result.current.lab.nodes.find((n: LabNode) => n.id === "r");
-    expect(r?.position).toEqual({ x: 340, y: 100 });
+    const at = (id: string) => hook.result.current.lab.nodes.find((n: LabNode) => n.id === id)?.position;
+    expect([at("fw"), at("r")]).toEqual([
+      { x: 340, y: 100 },
+      { x: 330, y: 100 },
+    ]);
+  });
+
+  test("useLabIndex knows the hubs among the switches, and every router as one with ports", () => {
+    startWith({ name: "lab", nodes: [hubNode("lan1"), autoRouter("r"), machine("web")], edges: [] });
+    const { result } = renderHook(() => useLabIndex(useLab().nodes));
+    expect([[...result.current.switchIds], [...(result.current.hubIds ?? [])], [...result.current.routerIds]]).toEqual([["lan1"], ["lan1"], ["r"]]);
   });
 });
