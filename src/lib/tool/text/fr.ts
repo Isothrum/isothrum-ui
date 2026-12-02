@@ -52,6 +52,8 @@ export const fr: EditorText = {
     valid: "Valide",
   },
   run: {
+    apply: "Appliquer les changements",
+    applyTitle: "Le dessin a changé depuis le démarrage du lab : redémarrez-le pour l’appliquer",
     autoStart: "Lancer ce lab à l’ouverture de l’application",
     autoStartNote: "Sur cet ordinateur, quand l’application s’ouvre sur ce lab et qu’il ne tourne pas déjà.",
     statusTitle: (up, total) => `${String(up)} machines sur ${String(total)} en marche`,

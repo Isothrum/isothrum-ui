@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { ownFiles, type Engine, type Plan } from "@/lib/tool/engine";
 import type { EditorText } from "@/lib/tool/text";
 import type { DesktopState, LiveLab, RunState, useAutoStart, useRunPanel } from "./use-desktop";
@@ -17,6 +17,8 @@ interface Deps {
 /** Running the lab on this machine (desktop): `environment_up` from the engine's spec, and `environment_down`. */
 export function useLabRun({ state, panel, autoStart, live, captures, lab, t }: Deps) {
   const { invoke, run, setRun } = state;
+  // The spec the running lab was started from here (none when it was already running).
+  const [started, setStarted] = useState<string | null>(null);
   async function runLab() {
     if (!invoke || !lab.plan?.isoloom_yml) return;
     setRun("starting");
@@ -24,7 +26,9 @@ export function useLabRun({ state, panel, autoStart, live, captures, lab, t }: D
     panel.setRunLog(lab.hasVms ? t.run.startingVmsLog : t.run.startingLog);
     try {
       const files = lab.engine ? ownFiles(lab.engine, lab.topology) : [];
-      panel.setRunLog(await invoke<string>("environment_up", { name: lab.labName, yaml: lab.plan.isoloom_yml, files }));
+      const yaml = lab.plan.isoloom_yml;
+      panel.setRunLog(await invoke<string>("environment_up", { name: lab.labName, yaml, files }));
+      setStarted(yaml);
       setRun("running");
     } catch (e) {
       panel.setRunLog(String(e));
@@ -34,6 +38,7 @@ export function useLabRun({ state, panel, autoStart, live, captures, lab, t }: D
   async function stopLab() {
     if (!invoke) return;
     setRun("stopping");
+    setStarted(null);
     try {
       panel.setRunLog(await invoke<string>("environment_down", { name: lab.labName }));
     } catch (e) {
@@ -57,5 +62,12 @@ export function useLabRun({ state, panel, autoStart, live, captures, lab, t }: D
       startPending(run);
     });
   }, [autoStartPending, spec, run]);
-  return { runLab, stopLab };
+  /** The drawing changed since the lab started: the running lab is still the one that was drawn then. */
+  const changed = run === "running" && started !== null && spec !== undefined && spec !== started;
+  /** Stops the lab and starts it from the drawing as it is now. */
+  async function applyChanges() {
+    await stopLab();
+    await runLab();
+  }
+  return { runLab, stopLab, changed, applyChanges };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Download, Play, Square } from "lucide-react";
+import { CircleAlert, CircleCheck, Download, Play, Square, RotateCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { EditorMenu } from "./editor-menu";
@@ -57,9 +57,16 @@ function RunButton({ e }: Readonly<{ e: EditorModel }>) {
   const { run, info } = e.desk.state;
   if (run === "running" || run === "stopping") {
     return (
-      <Button variant="outline" onClick={() => void e.run.stopLab()} disabled={run === "stopping"} className="h-9 bg-popover shadow-sm">
-        <Square data-icon="inline-start" /> {run === "stopping" ? t.run.stopping : t.run.stop}
-      </Button>
+      <>
+        {e.run.changed && (
+          <Button onClick={() => void e.run.applyChanges()} disabled={!e.plan?.ok || e.issues.length > 0} title={t.run.applyTitle} className="h-9 shadow-sm">
+            <RotateCw data-icon="inline-start" /> {t.run.apply}
+          </Button>
+        )}
+        <Button variant="outline" onClick={() => void e.run.stopLab()} disabled={run === "stopping"} className="h-9 bg-popover shadow-sm">
+          <Square data-icon="inline-start" /> {run === "stopping" ? t.run.stopping : t.run.stop}
+        </Button>
+      </>
     );
   }
   const vagrant = !!info?.vagrant;

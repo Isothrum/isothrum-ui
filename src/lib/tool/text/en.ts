@@ -59,6 +59,8 @@ export const en = {
     valid: "Valid",
   },
   run: {
+    apply: "Apply changes",
+    applyTitle: "The drawing changed since the lab started: restart the lab to apply it",
     autoStart: "Start this lab when the app opens",
     autoStartNote: "On this computer, when the app opens on this lab and it isn't running already.",
     statusTitle: (up: number, total: number) => `${String(up)} of ${String(total)} machines up`,

@@ -52,6 +52,8 @@ export const de: EditorText = {
     valid: "Gültig",
   },
   run: {
+    apply: "Änderungen anwenden",
+    applyTitle: "Die Zeichnung hat sich seit dem Start geändert: Lab neu starten, um sie anzuwenden",
     autoStart: "Dieses Lab beim Öffnen der App starten",
     autoStartNote: "Auf diesem Computer, wenn die App mit diesem Lab öffnet und es nicht schon läuft.",
     statusTitle: (up, total) => `${String(up)} von ${String(total)} Maschinen laufen`,
