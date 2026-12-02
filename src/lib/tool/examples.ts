@@ -32,11 +32,9 @@ const cable = (id: string, [source, target]: [string, string], [sh, th]: [string
   data: { aPort, bPort },
 });
 
-/** Level 1: one container alone, a web server, in the LAN it needs (Isoloom puts every machine on a network). */
+/** Level 1: one container alone, a web server. It needs no LAN drawn: the engine gives it one. */
 function oneContainer(): Draft {
   const nodes: LabNode[] = [
-    // LANs first, so they are drawn under the machines.
-    lan("l-lan", { x: -60, y: -60, w: 240, h: 220 }, { name: "lan", cidr: "10.10.1.0/24", internet: true }),
     machine("m-web", { x: 0, y: 20 }, { ...base, name: "web", kind: "container", icon: "server", image: "nginx:1.27-alpine", ports: "80" }),
   ];
   return { name: "first-container", nodes, edges: [] };

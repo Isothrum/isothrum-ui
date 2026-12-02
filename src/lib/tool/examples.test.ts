@@ -31,8 +31,8 @@ describe("EXAMPLES", () => {
 });
 
 describe("the levels", () => {
-  test("level 1 is one container, on its LAN", () => {
-    expect(networksOf(example("container"))).toEqual({ web: { lan: null } });
+  test("level 1 is one container alone: no LAN drawn, the engine gives it one", () => {
+    expect(networksOf(example("container"))).toEqual({ web: {} });
   });
 
   test("level 2 puts the web server and its database on one LAN, with their services", () => {

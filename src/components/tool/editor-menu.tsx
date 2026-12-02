@@ -126,6 +126,19 @@ function LookItems({ design, onDesign }: Readonly<Pick<EditorMenuProps, "design"
   );
 }
 
+/** Where the desktop app keeps the language chosen in its menu (its page reads it when it opens). */
+export const DESKTOP_LANGUAGE_KEY = "isothrum.language";
+
+/** Desktop app: there are no pages per language, so the choice is kept and the editor opened again in it. */
+function chooseDesktopLanguage(lang: string) {
+  try {
+    window.localStorage.setItem(DESKTOP_LANGUAGE_KEY, lang);
+  } catch {
+    // No storage here: the editor stays in the system's language.
+  }
+  window.location.reload();
+}
+
 /** The editor in another language, and the site's pages about it. */
 function SiteItems({ lang, accounts, desktop }: Readonly<Pick<EditorMenuProps, "lang" | "accounts" | "desktop">>) {
   const t = useText().menu;
@@ -137,7 +150,7 @@ function SiteItems({ lang, accounts, desktop }: Readonly<Pick<EditorMenuProps, "
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
           {LOCALES.map((l) => (
-            <DropdownMenuItem key={l} disabled={l === lang} render={<a href={`/${l}`} />}>
+            <DropdownMenuItem key={l} disabled={l === lang} render={desktop ? undefined : <a href={`/${l}`} />} onClick={desktop ? () => { chooseDesktopLanguage(l); } : undefined}>
               {localeNames[l]}
             </DropdownMenuItem>
           ))}

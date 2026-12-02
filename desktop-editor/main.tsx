@@ -11,8 +11,17 @@ import { ThemeProvider } from "next-themes";
 import { LabCanvas } from "@/components/tool/lab-canvas";
 import { LOCALES } from "@/lib/i18n";
 
-// The page's language: the system's when the editor speaks it, else English.
-const wanted = navigator.language.slice(0, 2).toLowerCase();
+/** The language chosen in the menu (see `DESKTOP_LANGUAGE_KEY` in the editor's menu), when one was. */
+function chosen(): string | null {
+  try {
+    return window.localStorage.getItem("isothrum.language");
+  } catch {
+    return null;
+  }
+}
+
+// The page's language: the one chosen in the menu, else the system's when the editor speaks it, else English.
+const wanted = chosen() ?? navigator.language.slice(0, 2).toLowerCase();
 const lang = (LOCALES as readonly string[]).includes(wanted) ? wanted : "en";
 document.documentElement.lang = lang;
 
