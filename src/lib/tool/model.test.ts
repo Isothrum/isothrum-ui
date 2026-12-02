@@ -133,3 +133,14 @@ describe("the network appliances, as Isoloom has them", () => {
     expect(APPLIANCES.map((a) => a.id).sort(byText)).toEqual([...(await engineChoices()).appliances].sort(byText));
   });
 });
+
+describe("hasScreen", () => {
+  test("a VM has its display, a container only with a VNC server", async () => {
+    const { hasScreen } = await import("./model");
+    expect(hasScreen({ kind: "vm", image: "", ports: "" })).toBe(true);
+    expect(hasScreen({ kind: "container", image: "nginx:alpine", ports: "80" })).toBe(false);
+    expect(hasScreen({ kind: "container", image: "consol/debian-xfce-vnc:latest", ports: "" })).toBe(true);
+    expect(hasScreen({ kind: "container", image: "my/desktop", ports: "80, 5901" })).toBe(true);
+    expect(hasScreen({ kind: "router", image: "", ports: "" })).toBe(false);
+  });
+});

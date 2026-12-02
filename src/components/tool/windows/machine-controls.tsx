@@ -10,7 +10,8 @@ interface Props {
   state: string | undefined;
   busy: boolean;
   onConsole: () => void;
-  onDisplay: () => void;
+  /** None when the machine has no screen to open. */
+  onDisplay?: () => void;
   onAction: (action: MachineAction) => void;
   snapshots: Snapshot[];
   onSnapshot: (label: string) => void;
@@ -27,9 +28,11 @@ function RunButtons({ state, busy, onConsole, onDisplay, onAction }: Readonly<Pi
       <Button size="sm" variant="outline" disabled={!running} onClick={onConsole}>
         <SquareTerminal data-icon="inline-start" /> {t.console}
       </Button>
-      <Button size="sm" variant="outline" disabled={!running} onClick={onDisplay} title={t.displayTitle}>
-        <Monitor data-icon="inline-start" /> {t.display}
-      </Button>
+      {onDisplay && (
+        <Button size="sm" variant="outline" disabled={!running} onClick={onDisplay} title={t.displayTitle}>
+          <Monitor data-icon="inline-start" /> {t.display}
+        </Button>
+      )}
       {running ? (
         <>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => { onAction("restart"); }}>

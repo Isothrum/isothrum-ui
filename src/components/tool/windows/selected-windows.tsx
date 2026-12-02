@@ -2,7 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { machineEnds, networkOfCable } from "@/lib/tool/cables";
-import { isSwitch, unselected, type CableEdge, type LanNode, type MachineNode } from "@/lib/tool/model";
+import { hasScreen, isSwitch, unselected, type CableEdge, type LanNode, type MachineNode } from "@/lib/tool/model";
 import { nameById } from "@/lib/tool/selection";
 import { vlanName } from "@/lib/tool/vlans";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,7 @@ export function MachineWindow({ e, node }: Readonly<{ e: EditorModel; node: Mach
             state={desk.live.machineStates[name]}
             busy={act.busy}
             onConsole={() => void act.machineConsole(name)}
-            onDisplay={() => void act.machineDisplay(name)}
+            onDisplay={hasScreen(node.data) ? () => void act.machineDisplay(name) : undefined}
             onAction={(action) => void act.machineAct(name, action)}
             snapshots={desk.live.snapshots.filter((x) => x.machine === name)}
             onSnapshot={(label) => void act.snapshotDo("snapshot_take", { machine: name, label })}

@@ -67,6 +67,16 @@ export type MachineData = {
   pins?: Record<string, number>;
 };
 
+/**
+ * Whether the machine has a screen to open: a VM has its display; a container only when it runs
+ * a VNC server (a port 5900–5999 among its ports, or an image named for it, as `debian-xfce-vnc`).
+ */
+export function hasScreen(m: Pick<MachineData, "kind" | "image" | "ports">): boolean {
+  if (m.kind === "vm") return true;
+  if (m.kind !== "container") return false;
+  return /\b59\d\d\b/.test(m.ports) || /vnc/i.test(m.image);
+}
+
 /** Stock Linux images: a shell that exits at once, so they need to be kept running idle. */
 const STOCK_IMAGES = ["alpine", "ubuntu", "debian", "kali-rolling", "fedora", "rockylinux", "almalinux", "centos", "busybox", "archlinux", "netshoot"];
 
