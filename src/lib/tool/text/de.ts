@@ -343,6 +343,7 @@ export const de: EditorText = {
     },
   },
   machineRun: {
+    notRunning: (name: string) => `${name} läuft nicht: Rechtsklick und Starten, um die Konsole zu öffnen.`,
     display: "Bildschirm (VNC)",
     displayTitle: "Der Bildschirm der Maschine: ihr VNC-Server oder die Anzeige der VM",
     displayOpened: (what) => `Geöffnet: ${what}`,

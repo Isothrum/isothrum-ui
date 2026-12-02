@@ -355,6 +355,7 @@ export const en = {
     },
   },
   machineRun: {
+    notRunning: (name: string) => `${name} isn't running: right-click it and start it for its console.`,
     display: "Screen (VNC)",
     displayTitle: "The machine's screen: its VNC server, or the VM's display",
     displayOpened: (what: string) => `Opened ${what}`,

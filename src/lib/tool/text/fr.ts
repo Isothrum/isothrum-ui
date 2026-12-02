@@ -343,6 +343,7 @@ export const fr: EditorText = {
     },
   },
   machineRun: {
+    notRunning: (name: string) => `${name} ne tourne pas : clic droit dessus, puis Démarrer, pour ouvrir sa console.`,
     display: "Écran (VNC)",
     displayTitle: "L’écran de la machine : son serveur VNC, ou l’affichage de la VM",
     displayOpened: (what) => `Ouvert : ${what}`,
