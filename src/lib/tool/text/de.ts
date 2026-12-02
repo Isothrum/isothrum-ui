@@ -2,7 +2,7 @@ import type { EditorText } from "./en";
 
 export const de: EditorText = {
   toolbar: {
-    blocks: { switch: "Switch", router: "Router", firewall: "Firewall", container: "Container", vm: "Virtuelle Maschine", mine: "Meine Geräte" },
+    blocks: { switch: "Switch", router: "Router", firewall: "Firewall", machine: "Maschine", container: "Container", vm: "Virtuelle Maschinen", mine: "Meine Geräte" },
     kindsOf: (block) => `Arten: ${block}`,
     devices: "Geräte",
     hand: "Hand: Arbeitsfläche verschieben",

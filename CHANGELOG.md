@@ -15,6 +15,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Cables are drawn over LANs.** A LAN sits under the cables (`zIndex: -1`), so
   a cable from a machine in a LAN stays in sight; and a machine placed or dragged
   into a LAN lands under its header, never over its name and toggles.
+- **One Machine block in the toolbar.** The Container and VM blocks are one:
+  its list has the containers, then the VMs, each under a heading. A machine's
+  kind stays a choice in its window ("Runs as").
 
 ## [1.1.1] — 2026-11-28
 

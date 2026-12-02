@@ -6,7 +6,7 @@
  */
 export const en = {
   toolbar: {
-    blocks: { switch: "Switch", router: "Router", firewall: "Firewall", container: "Container", vm: "Virtual machine", mine: "My devices" },
+    blocks: { switch: "Switch", router: "Router", firewall: "Firewall", machine: "Machine", container: "Containers", vm: "Virtual machines", mine: "My devices" },
     kindsOf: (block: string) => `Kinds of ${block.toLowerCase()}`,
     devices: "Devices",
     hand: "Hand: move the canvas",

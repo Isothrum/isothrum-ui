@@ -2,7 +2,7 @@ import type { EditorText } from "./en";
 
 export const fr: EditorText = {
   toolbar: {
-    blocks: { switch: "Switch", router: "Routeur", firewall: "Pare-feu", container: "Conteneur", vm: "Machine virtuelle", mine: "Mes équipements" },
+    blocks: { switch: "Switch", router: "Routeur", firewall: "Pare-feu", machine: "Machine", container: "Conteneurs", vm: "Machines virtuelles", mine: "Mes équipements" },
     kindsOf: (block) => `Types : ${block.toLowerCase()}`,
     devices: "Appareils",
     hand: "Main : déplacer le canevas",

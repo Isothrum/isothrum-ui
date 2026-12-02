@@ -67,7 +67,7 @@ function Blocks({ e, from, to = e.devices.blocks.length }: Readonly<{ e: EditorM
   ));
 }
 
-/** Top center: the devices, grouped as network, containers, VMs; the line under it says what a click does. */
+/** Top center: the devices, grouped as network, then machines; the line under it says what a click does. */
 export function Toolbar({ e }: Readonly<{ e: EditorModel }>) {
   const t = e.t;
   const { tools, lab } = e;
@@ -78,8 +78,8 @@ export function Toolbar({ e }: Readonly<{ e: EditorModel }>) {
         <ModeButtons e={e} />
         <Separator />
         {/* The devices as elementary blocks: a LAN, a switch, a router, a firewall, a
-            container, a VM (and the devices saved from the canvas). A block places the kind
-            picked last; its arrow lists the kinds. */}
+            machine (a container or a VM), and the devices saved from the canvas. A block places
+            the kind picked last; its arrow lists the kinds. */}
         <div className="flex items-center gap-0.5">
           <ToolButton e={e} tool={LAN_TOOL} label={t.toolbar.lan} title={t.toolbar.lanTitle} letter="L">
             <span className="grid size-8 place-items-center rounded-md border border-dashed border-foreground/40 bg-pastel-blue">

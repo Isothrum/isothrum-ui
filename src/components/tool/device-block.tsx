@@ -51,6 +51,17 @@ function KindItem({ o, current, onPick, onForget }: Readonly<{ o: BlockOption; c
   );
 }
 
+/** A block's kinds in their sections, in order (one section without a heading for most blocks). */
+function sections(options: BlockOption[]): [string | undefined, BlockOption[]][] {
+  const out: [string | undefined, BlockOption[]][] = [];
+  for (const o of options) {
+    const last = out.at(-1);
+    if (last && last[0] === o.section) last[1].push(o);
+    else out.push([o.section, [o]]);
+  }
+  return out;
+}
+
 /** A block's arrow: every kind it places, with what it is and its key. */
 function KindsMenu({ block, current, onPick, onForget }: Readonly<{ block: Block; current: string; onPick: (tool: string) => void; onForget: (id: string) => void }>) {
   const t = useText().toolbar;
@@ -67,8 +78,14 @@ function KindsMenu({ block, current, onPick, onForget }: Readonly<{ block: Block
         <DropdownMenuGroup>
           <DropdownMenuLabel>{block.label}</DropdownMenuLabel>
         </DropdownMenuGroup>
-        {block.options.map((o) => (
-          <KindItem key={o.tool} o={o} current={current} onPick={onPick} onForget={onForget} />
+        {/* The machine block: its containers, then its VMs, each under a heading. */}
+        {sections(block.options).map(([section, options]) => (
+          <DropdownMenuGroup key={section ?? ""}>
+            {section && <DropdownMenuLabel className="font-normal">{section}</DropdownMenuLabel>}
+            {options.map((o) => (
+              <KindItem key={o.tool} o={o} current={current} onPick={onPick} onForget={onForget} />
+            ))}
+          </DropdownMenuGroup>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

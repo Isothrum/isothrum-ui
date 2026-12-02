@@ -1,7 +1,7 @@
 import { PRESETS, shortcutOf, type Preset } from "./presets";
 import type { EditorText } from "./text";
 
-/** The toolbar's blocks: a switch, a router, a firewall, a container, a VM, and the saved devices. */
+/** The toolbar's blocks: a switch, a router, a firewall, a machine (container or VM), and the saved devices. */
 
 /** The switch tool's id in the toolbar (devices use their preset ids). */
 export const SWITCH_TOOL = "switch";
@@ -16,6 +16,8 @@ export interface BlockOption {
   hint: string;
   preset?: Preset;
   key?: string | null;
+  /** The part of the block's list it is in (the machine block: containers, then VMs). */
+  section?: string;
 }
 export interface Block {
   id: string;
@@ -40,18 +42,22 @@ function presetText(p: Preset, t: EditorText): { label: string; hint: string } {
 
 /** The blocks of the toolbar, each listing the kinds it places (the switch block starts with the switch tool). */
 export function deviceBlocks(presets: Preset[], mine: Preset[], t: EditorText): Block[] {
-  const kinds = (ids: string[]) =>
+  const kinds = (ids: string[], section?: string) =>
     ids.flatMap((id): BlockOption[] => {
       const p = presets.find((x) => x.id === id);
-      return p ? [{ tool: p.id, ...presetText(p, t), preset: p, key: shortcutOf(p.id) }] : [];
+      return p ? [{ tool: p.id, ...presetText(p, t), preset: p, key: shortcutOf(p.id), ...(section && { section }) }] : [];
     });
   const switchTool: BlockOption = { tool: SWITCH_TOOL, label: t.toolbar.switch, hint: t.toolbar.switchTitle, key: "S" };
   const blocks: Block[] = [
     { id: "switch", label: t.toolbar.blocks.switch, options: [switchTool, ...kinds(["cisco-iol-l2"])] },
     { id: "router", label: t.toolbar.blocks.router, options: kinds(["router", "router-frr", "cisco-iol"]) },
     { id: "firewall", label: t.toolbar.blocks.firewall, options: kinds(["firewall"]) },
-    { id: "container", label: t.toolbar.blocks.container, options: kinds(["container", "web", "database", "desktop"]) },
-    { id: "vm", label: t.toolbar.blocks.vm, options: kinds(["linux-vm", "ubuntu-vm", "kali-vm", "windows-vm", "workstation"]) },
+    // Containers and VMs are drawn, cabled and addressed alike: one block, its kind a choice in it.
+    {
+      id: "machine",
+      label: t.toolbar.blocks.machine,
+      options: [...kinds(["container", "web", "database", "desktop"], t.toolbar.blocks.container), ...kinds(["linux-vm", "ubuntu-vm", "kali-vm", "windows-vm", "workstation"], t.toolbar.blocks.vm)],
+    },
   ];
   if (mine.length) blocks.push({ id: "mine", label: t.toolbar.blocks.mine, options: kinds(mine.map((d) => d.id)) });
   return blocks;
