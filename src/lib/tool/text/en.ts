@@ -154,8 +154,6 @@ export const en = {
     menu: "Menu",
     example: "Load the example lab",
     vlanExample: "Load the VLAN example",
-    gns3: "Open a GNS3 project…",
-    gns3File: "GNS3 project",
     share: "Copy a share link",
     fit: "Fit to screen",
     clear: "Clear the canvas",

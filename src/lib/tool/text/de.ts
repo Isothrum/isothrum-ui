@@ -147,8 +147,6 @@ export const de: EditorText = {
     menu: "Menü",
     example: "Beispiel-Lab laden",
     vlanExample: "VLAN-Beispiel laden",
-    gns3: "GNS3-Projekt öffnen…",
-    gns3File: "GNS3-Projekt",
     share: "Freigabelink kopieren",
     fit: "An Bildschirm anpassen",
     clear: "Arbeitsfläche leeren",

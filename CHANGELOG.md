@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The menu no longer has "Open a GNS3 project".** A GNS3 project is still
+  opened by dropping its `.gns3` file on the canvas.
+- **The desktop app's menu has no About or Blog**, and its empty canvas no
+  "How it works" link: those are the website's pages.
+
 ## [1.1.1] — 2026-11-28
 
 ### Fixed

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useTheme } from "next-themes";
-import { Check, CopyPlus, FileUp, FolderOpen, Info, Languages, LayoutTemplate, Link2, LogIn, LogOut, Maximize, Menu, Moon, Newspaper, Palette, Save, Sun, Trash2 } from "lucide-react";
+import { Check, CopyPlus, FolderOpen, Info, Languages, LayoutTemplate, Link2, LogIn, LogOut, Maximize, Menu, Moon, Newspaper, Palette, Save, Sun, Trash2 } from "lucide-react";
 import { useAuthClient } from "@/lib/auth";
 import { LOCALES, localeNames } from "@/lib/i18n";
 import { DESIGNS, type Design } from "@/lib/tool/model";
@@ -33,10 +33,11 @@ interface EditorMenuProps {
   onExample: () => void;
   onVlanExample: () => void;
   onShare: () => void;
-  onImportGns3: () => void;
   design: Design;
   onDesign: (d: Design) => void;
   accounts: boolean;
+  /** In the desktop app: no links to the website's pages (About, Blog). */
+  desktop: boolean;
   projects: ProjectActions | null;
   onClear: () => void;
   onFit: () => void;
@@ -126,7 +127,7 @@ function LookItems({ design, onDesign }: Readonly<Pick<EditorMenuProps, "design"
 }
 
 /** The editor in another language, and the site's pages about it. */
-function SiteItems({ lang, accounts }: Readonly<Pick<EditorMenuProps, "lang" | "accounts">>) {
+function SiteItems({ lang, accounts, desktop }: Readonly<Pick<EditorMenuProps, "lang" | "accounts" | "desktop">>) {
   const t = useText().menu;
   return (
     <>
@@ -143,13 +144,17 @@ function SiteItems({ lang, accounts }: Readonly<Pick<EditorMenuProps, "lang" | "
         </DropdownMenuSubContent>
       </DropdownMenuSub>
       {accounts && <AccountItems />}
-      <DropdownMenuSeparator />
-      <DropdownMenuItem render={<a href={`/${lang}/about`} />}>
-        <Info /> {t.about}
-      </DropdownMenuItem>
-      <DropdownMenuItem render={<a href={`/${lang}/blog`} />}>
-        <Newspaper /> {t.blog}
-      </DropdownMenuItem>
+      {!desktop && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem render={<a href={`/${lang}/about`} />}>
+            <Info /> {t.about}
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<a href={`/${lang}/blog`} />}>
+            <Newspaper /> {t.blog}
+          </DropdownMenuItem>
+        </>
+      )}
     </>
   );
 }
@@ -170,9 +175,6 @@ export function EditorMenu(p: Readonly<EditorMenuProps>) {
           <LayoutTemplate /> {t.vlanExample}
         </DropdownMenuItem>
         {p.projects && <ProjectItems projects={p.projects} />}
-        <DropdownMenuItem onClick={p.onImportGns3}>
-          <FileUp /> {t.gns3}
-        </DropdownMenuItem>
         <DropdownMenuItem onClick={p.onShare} disabled={!p.canClear}>
           <Link2 /> {t.share}
         </DropdownMenuItem>
@@ -184,7 +186,7 @@ export function EditorMenu(p: Readonly<EditorMenuProps>) {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <LookItems design={p.design} onDesign={p.onDesign} />
-        <SiteItems lang={p.lang} accounts={p.accounts} />
+        <SiteItems lang={p.lang} accounts={p.accounts} desktop={p.desktop} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

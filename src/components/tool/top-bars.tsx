@@ -9,7 +9,7 @@ import { copyShareLink } from "./hooks/use-shared-link";
 import type { EditorModel } from "./hooks/use-editor";
 
 /** Top left: the menu, and where the lab is saved. */
-export function TopLeft({ e, onImportGns3 }: Readonly<{ e: EditorModel; onImportGns3: () => void }>) {
+export function TopLeft({ e }: Readonly<{ e: EditorModel }>) {
   const { projects, actions, lab, design, t } = e;
   const { proj } = projects;
   const share = () => copyShareLink({ name: lab.labName, nodes: lab.nodes, edges: lab.edges, design: design.design }, e.lang, e.setToast, t);
@@ -21,13 +21,13 @@ export function TopLeft({ e, onImportGns3 }: Readonly<{ e: EditorModel; onImport
         onExample={() => { actions.loadExample(); }}
         onVlanExample={() => { actions.loadExample(vlanExample); }}
         onShare={() => void share()}
-        onImportGns3={onImportGns3}
         onClear={actions.clearLab}
         onFit={() => void e.flow.fitView({ padding: 0.4, duration: 300 })}
         canClear={!e.empty}
         design={design.design}
         onDesign={design.chooseDesign}
         accounts={e.accounts}
+        desktop={!!e.invoke}
         projects={projectActions}
       />
       {projects.signedIn && proj.project && (
