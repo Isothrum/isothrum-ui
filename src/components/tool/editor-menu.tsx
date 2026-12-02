@@ -5,7 +5,8 @@ import { useTheme } from "next-themes";
 import { Check, CopyPlus, FolderOpen, Info, Languages, LayoutTemplate, Link2, LogIn, LogOut, Maximize, Menu, Moon, Newspaper, Palette, Save, Sun, Trash2 } from "lucide-react";
 import { useAuthClient } from "@/lib/auth";
 import { LOCALES, localeNames } from "@/lib/i18n";
-import { DESIGNS, type Design } from "@/lib/tool/model";
+import { EXAMPLES } from "@/lib/tool/examples";
+import { DESIGNS, type Design, type Draft } from "@/lib/tool/model";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,8 +31,7 @@ interface ProjectActions {
 
 interface EditorMenuProps {
   lang: string;
-  onExample: () => void;
-  onVlanExample: () => void;
+  onExample: (make: () => Draft) => void;
   onShare: () => void;
   design: Design;
   onDesign: (d: Design) => void;
@@ -159,6 +159,25 @@ function SiteItems({ lang, accounts, desktop }: Readonly<Pick<EditorMenuProps, "
   );
 }
 
+/** The examples, by level: from one container to VMs on two LANs. */
+function ExampleItems({ onExample }: Readonly<Pick<EditorMenuProps, "onExample">>) {
+  const t = useText().menu;
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <LayoutTemplate /> {t.examples}
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-64">
+        {EXAMPLES.map((ex, i) => (
+          <DropdownMenuItem key={ex.id} onClick={() => { onExample(ex.make); }}>
+            {t.level(i + 1, t.levels[ex.id])}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
 /** The editor's menu (top left): examples, projects, files, the look, the language. */
 export function EditorMenu(p: Readonly<EditorMenuProps>) {
   const t = useText().menu;
@@ -168,12 +187,7 @@ export function EditorMenu(p: Readonly<EditorMenuProps>) {
         <Menu className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
-        <DropdownMenuItem onClick={p.onExample}>
-          <LayoutTemplate /> {t.example}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={p.onVlanExample}>
-          <LayoutTemplate /> {t.vlanExample}
-        </DropdownMenuItem>
+        <ExampleItems onExample={p.onExample} />
         {p.projects && <ProjectItems projects={p.projects} />}
         <DropdownMenuItem onClick={p.onShare} disabled={!p.canClear}>
           <Link2 /> {t.share}

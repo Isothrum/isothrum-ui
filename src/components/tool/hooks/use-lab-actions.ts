@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { migrateEdges } from "@/lib/tool/cables";
-import { exampleLab } from "@/lib/tool/examples";
+import { EXAMPLES } from "@/lib/tool/examples";
 import { Gns3ImportError, fromGns3 } from "@/lib/tool/gns3-import";
 import { isLan, isMachine, type CableData, type Draft, type MachineData } from "@/lib/tool/model";
 import type { EditorText } from "@/lib/tool/text";
@@ -37,7 +37,8 @@ export function useLabActions(lab: Lab, fitWhenDrawn: (options?: { padding: numb
     updateCable: (id: string, patch: Partial<CableData>) => {
       setEdges((es) => es.map((e) => (e.id === id && e.data ? { ...e, data: { ...e.data, ...patch } } : e)));
     },
-    loadExample: (make: () => Draft = exampleLab) => {
+    /** An example (level 1 unless another is given) replaces the lab. */
+    loadExample: (make: () => Draft = EXAMPLES[0].make) => {
       replaceLab(lab, make());
       fitWhenDrawn();
     },

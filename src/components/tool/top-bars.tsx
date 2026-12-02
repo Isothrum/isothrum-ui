@@ -1,7 +1,6 @@
 "use client";
 
 import { CircleAlert, CircleCheck, Download, Play, Square } from "lucide-react";
-import { vlanExample } from "@/lib/tool/examples";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { EditorMenu } from "./editor-menu";
@@ -18,8 +17,7 @@ export function TopLeft({ e }: Readonly<{ e: EditorModel }>) {
     <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
       <EditorMenu
         lang={e.lang}
-        onExample={() => { actions.loadExample(); }}
-        onVlanExample={() => { actions.loadExample(vlanExample); }}
+        onExample={actions.loadExample}
         onShare={() => void share()}
         onClear={actions.clearLab}
         onFit={() => void e.flow.fitView({ padding: 0.4, duration: 300 })}

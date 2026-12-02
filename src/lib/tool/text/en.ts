@@ -152,8 +152,10 @@ export const en = {
   },
   menu: {
     menu: "Menu",
-    example: "Load the example lab",
-    vlanExample: "Load the VLAN example",
+    examples: "Examples",
+    /** The examples by level (see `EXAMPLES`): "Level 1 — One container"… */
+    level: (n: number, title: string) => `Level ${String(n)} — ${title}`,
+    levels: { container: "One container", webDb: "A web server and its database", twoLans: "Two LANs and a router", vlans: "VLANs on a switch", vms: "Two VMs on a LAN", vmLans: "VMs on two LANs" },
     share: "Copy a share link",
     fit: "Fit to screen",
     clear: "Clear the canvas",

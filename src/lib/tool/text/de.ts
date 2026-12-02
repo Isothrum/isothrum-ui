@@ -145,8 +145,9 @@ export const de: EditorText = {
   },
   menu: {
     menu: "Menü",
-    example: "Beispiel-Lab laden",
-    vlanExample: "VLAN-Beispiel laden",
+    examples: "Beispiele",
+    level: (n: number, title: string) => `Stufe ${String(n)} — ${title}`,
+    levels: { container: "Ein Container", webDb: "Ein Webserver und seine Datenbank", twoLans: "Zwei LANs und ein Router", vlans: "VLANs an einem Switch", vms: "Zwei VMs in einem LAN", vmLans: "VMs in zwei LANs" },
     share: "Freigabelink kopieren",
     fit: "An Bildschirm anpassen",
     clear: "Arbeitsfläche leeren",

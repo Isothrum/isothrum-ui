@@ -2,7 +2,10 @@ import { twoVlans } from "./create";
 import { DEFAULT_OS } from "./os";
 import { LAN_BEHAVIOR, MACHINE_H, MACHINE_W, type CableEdge, type Draft, type LabNode, type LanData, type LanNode, type MachineData, type MachineNode } from "./model";
 
-/** The labs the menu loads: one to start from, and one with VLANs. */
+/**
+ * The labs the menu loads, as levels: each shows one more thing the editor does, and none mixes
+ * containers and VMs (Isoloom runs a lab of containers on Docker, one of VMs on Vagrant).
+ */
 
 const base = { image: "", os: "", provision: "", ports: "", access: false };
 
@@ -29,34 +32,57 @@ const cable = (id: string, [source, target]: [string, string], [sh, th]: [string
   data: { aPort, bPort },
 });
 
-/**
- * A starting lab: an office LAN with a workstation, a servers LAN with a web server and a
- * database, and a router cabled to both LANs.
- */
-export function exampleLab(): Draft {
+/** Level 1: one container alone, a web server, in the LAN it needs (Isoloom puts every machine on a network). */
+function oneContainer(): Draft {
   const nodes: LabNode[] = [
     // LANs first, so they are drawn under the machines.
-    lan("l-office", { x: -40, y: 40, w: 280, h: 260 }, { name: "office", cidr: "10.10.1.0/24", internet: true }),
-    lan("l-servers", { x: 560, y: -80, w: 300, h: 500 }, { name: "servers", cidr: "10.10.2.0/24", internet: true }),
-    machine("m-user", { x: 40, y: 110 }, { ...base, name: "user", kind: "vm", icon: "laptop", os: DEFAULT_OS, access: true }),
-    // On the office LAN's right edge: a two-network appliance, office on one side, its port out.
-    machine("m-router", { x: 240 - MACHINE_W / 2, y: 170 - MACHINE_H / 2 }, { ...base, name: "router", kind: "router", icon: "router" }),
-    machine("m-web", { x: 650, y: 0 }, { ...base, name: "web", kind: "container", icon: "server", image: "nginx:1.27-alpine", ports: "80" }),
-    machine("m-db", { x: 650, y: 240 }, { ...base, name: "db", kind: "vm", icon: "monitor", os: DEFAULT_OS, provision: "provision/db.sh", ports: "5432" }),
+    lan("l-lan", { x: -60, y: -60, w: 240, h: 220 }, { name: "lan", cidr: "10.10.1.0/24", internet: true }),
+    machine("m-web", { x: 0, y: 20 }, { ...base, name: "web", kind: "container", icon: "server", image: "nginx:1.27-alpine", ports: "80" }),
   ];
-  const edges = [cable("c-1", ["m-router", "l-servers"], ["port", "left"], ["eth1", ""])];
-  return { name: "office-lab", nodes, edges };
+  return { name: "first-container", nodes, edges: [] };
+}
+
+/** Level 2: two containers on one LAN, a web server and its database. */
+function webAndDb(): Draft {
+  const nodes: LabNode[] = [
+    lan("l-lan", { x: -40, y: -40, w: 420, h: 260 }, { name: "lan", cidr: "10.10.1.0/24", internet: true }),
+    machine("m-web", { x: 0, y: 40 }, { ...base, name: "web", kind: "container", icon: "server", image: "nginx:1.27-alpine", ports: "80" }),
+    machine("m-db", { x: 220, y: 40 }, { ...base, name: "db", kind: "container", icon: "server", image: "postgres:16-alpine", ports: "5432" }),
+  ];
+  return { name: "web-and-db", nodes, edges: [] };
 }
 
 /**
- * The VLAN example: a switch with vlan10 and vlan20, two PCs on vlan10, a server on vlan20, and a
- * router on the trunk (router-on-a-stick: one address on each VLAN).
+ * Two LANs joined by a router: an office LAN with `user`, a servers LAN with `web` and `db`, and
+ * a router on the office LAN's right edge cabled to the servers LAN. `vm`: the machines are VMs
+ * (level 6), else containers (level 3).
  */
-export function vlanExample(): Draft {
+function twoLans(vm: boolean): Draft {
+  const server = (name: string, image: string, ports: string): MachineData =>
+    vm ? { ...base, name, kind: "vm", icon: "monitor", os: DEFAULT_OS, provision: `provision/${name}.sh`, ports } : { ...base, name, kind: "container", icon: "server", image, ports };
+  const user: MachineData = vm ? { ...base, name: "user", kind: "vm", icon: "laptop", os: DEFAULT_OS, access: true } : { ...base, name: "user", kind: "container", icon: "container", image: "alpine:3.20" };
+  const nodes: LabNode[] = [
+    lan("l-office", { x: -40, y: 40, w: 280, h: 260 }, { name: "office", cidr: "10.10.1.0/24", internet: true }),
+    lan("l-servers", { x: 560, y: -80, w: 300, h: 500 }, { name: "servers", cidr: "10.10.2.0/24", internet: true }),
+    machine("m-user", { x: 40, y: 110 }, user),
+    // On the office LAN's right edge: a two-network appliance, office on one side, its port out.
+    machine("m-router", { x: 240 - MACHINE_W / 2, y: 170 - MACHINE_H / 2 }, { ...base, name: "router", kind: "router", icon: "router" }),
+    machine("m-web", { x: 650, y: 0 }, server("web", "nginx:1.27-alpine", "80")),
+    machine("m-db", { x: 650, y: 240 }, server("db", "postgres:16-alpine", "5432")),
+  ];
+  const edges = [cable("c-1", ["m-router", "l-servers"], ["port", "left"], ["eth1", ""])];
+  return { name: vm ? "office-lab" : "two-lans", nodes, edges };
+}
+
+/**
+ * Level 4: a switch with vlan10 and vlan20, two PCs on vlan10, a server on vlan20, and a router
+ * on the trunk (router-on-a-stick: one address on each VLAN). Containers only.
+ */
+function vlanSwitch(): Draft {
   const nodes: LabNode[] = [
     { id: "s-sw1", type: "switch", position: { x: 40, y: 0 }, data: { ...twoVlans(), name: "sw1" } },
     machine("m-router", { x: 180, y: -230 }, { ...base, name: "router", kind: "router", icon: "router" }),
-    machine("m-pc1", { x: -140, y: 220 }, { ...base, name: "pc1", kind: "vm", icon: "laptop", os: DEFAULT_OS, access: true }),
+    machine("m-pc1", { x: -140, y: 220 }, { ...base, name: "pc1", kind: "container", icon: "container", image: "alpine:3.20" }),
     machine("m-pc2", { x: 40, y: 220 }, { ...base, name: "pc2", kind: "container", icon: "container", image: "alpine:3.20" }),
     machine("m-srv", { x: 300, y: 220 }, { ...base, name: "srv", kind: "container", icon: "server", image: "nginx:1.27-alpine", ports: "80" }),
   ];
@@ -69,3 +95,35 @@ export function vlanExample(): Draft {
   ];
   return { name: "vlan-lab", nodes, edges };
 }
+
+/** Level 5: two VMs on one LAN, a workstation to work from and a web server it reaches. */
+function twoVms(): Draft {
+  const nodes: LabNode[] = [
+    lan("l-lan", { x: -40, y: -40, w: 420, h: 260 }, { name: "lan", cidr: "10.10.1.0/24", internet: true }),
+    machine("m-user", { x: 0, y: 40 }, { ...base, name: "user", kind: "vm", icon: "laptop", os: DEFAULT_OS, access: true }),
+    machine("m-web", { x: 220, y: 40 }, { ...base, name: "web", kind: "vm", icon: "monitor", os: DEFAULT_OS, provision: "provision/web.sh", ports: "80" }),
+  ];
+  return { name: "vm-lab", nodes, edges: [] };
+}
+
+/** One example of the ladder: its id (its title in the editor's text) and the lab it loads. */
+export interface Example {
+  id: "container" | "webDb" | "twoLans" | "vlans" | "vms" | "vmLans";
+  make: () => Draft;
+}
+
+/** The examples, by level (level 1 first): containers first, then the same kinds of lab with VMs. */
+export const EXAMPLES: readonly Example[] = [
+  { id: "container", make: oneContainer },
+  { id: "webDb", make: webAndDb },
+  { id: "twoLans", make: () => twoLans(false) },
+  { id: "vlans", make: vlanSwitch },
+  { id: "vms", make: twoVms },
+  { id: "vmLans", make: () => twoLans(true) },
+];
+
+/** The office lab (level 6): two LANs of VMs joined by a router. Kept for hosts that load it. */
+export const exampleLab = (): Draft => twoLans(true);
+
+/** The VLAN lab (level 4). Kept for hosts that load it. */
+export const vlanExample = vlanSwitch;
