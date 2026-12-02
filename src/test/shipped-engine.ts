@@ -11,6 +11,7 @@ import { pathToFileURL } from "node:url";
 export interface TestEngine {
   plan_json(topology: string): string;
   choices_json(): string;
+  import_compose_json(composeYaml: string, name: string, source: string): string;
 }
 
 type EngineModule = TestEngine & { initSync(options: { module: Buffer }): unknown };

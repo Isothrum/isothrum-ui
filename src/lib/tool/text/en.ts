@@ -117,6 +117,11 @@ export const en = {
       `Opened “${lab}” from GNS3: ${String(machines)} machine${machines === 1 ? "" : "s"}, ${String(lans)} LAN${lans === 1 ? "" : "s"}.`,
     undoBringsBack: "Undo brings back your lab.",
     gns3Unreadable: "This GNS3 project couldn't be read.",
+    composeOpened: (lab: string, machines: number, lans: number) =>
+      `Drew “${lab}” from its Compose file: ${String(machines)} container${machines === 1 ? "" : "s"}, ${String(lans)} LAN${lans === 1 ? "" : "s"}.`,
+    composeNotes: (notes: number) => `${String(notes)} thing${notes === 1 ? "" : "s"} the file said that the drawing doesn't carry.`,
+    composeUnreadable: "This Compose file couldn't be read.",
+    composeNone: "No Compose file here: drop a compose.yaml (or docker-compose.yml), or the folder that holds one.",
   },
   windows: {
     machine: "Machine",
@@ -154,6 +159,7 @@ export const en = {
   },
   menu: {
     menu: "Menu",
+    compose: "Draw a Compose file…",
     examples: "Examples",
     /** The examples by level (see `EXAMPLES`): "Level 1 — One container"… */
     level: (n: number, title: string) => `Level ${String(n)} — ${title}`,

@@ -11,6 +11,8 @@ export interface Engine {
   /** The lab's own files (provisioning starters, appliance configurations), as JSON. */
   own_files_json: (topology: string) => string;
   bundle_target: (topology: string, targetDir: string) => Uint8Array;
+  /** A Compose file as something to draw (see `compose-import`), as JSON. */
+  import_compose_json: (composeYaml: string, name: string, source: string) => string;
 }
 
 export interface GeneratedFile {

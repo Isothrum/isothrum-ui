@@ -110,6 +110,11 @@ export const fr: EditorText = {
       `« ${lab} » ouvert depuis GNS3 : ${String(machines)} machine${machines > 1 ? "s" : ""}, ${String(lans)} LAN.`,
     undoBringsBack: "Annuler ramène votre lab.",
     gns3Unreadable: "Ce projet GNS3 n'a pas pu être lu.",
+    composeOpened: (lab, machines, lans) =>
+      `« ${lab} » dessiné depuis son fichier Compose : ${String(machines)} conteneur${machines > 1 ? "s" : ""}, ${String(lans)} LAN.`,
+    composeNotes: (notes) => `${String(notes)} élément${notes > 1 ? "s" : ""} du fichier que le dessin ne porte pas.`,
+    composeUnreadable: "Ce fichier Compose n'a pas pu être lu.",
+    composeNone: "Pas de fichier Compose ici : déposez un compose.yaml (ou docker-compose.yml), ou le dossier qui en contient un.",
   },
   windows: {
     machine: "Machine",
@@ -147,6 +152,7 @@ export const fr: EditorText = {
   },
   menu: {
     menu: "Menu",
+    compose: "Dessiner un fichier Compose…",
     examples: "Exemples",
     level: (n: number, title: string) => `Niveau ${String(n)} — ${title}`,
     levels: { container: "Un conteneur", webDb: "Un serveur web et sa base", twoLans: "Deux LAN et un routeur", vlans: "Des VLAN sur un switch", vms: "Deux VM sur un LAN", vmLans: "Des VM sur deux LAN" },

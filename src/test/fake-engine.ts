@@ -19,5 +19,6 @@ export function fakeEngine({ plan = () => JSON.stringify(planFor()), files = [],
     bundle: zip,
     own_files_json: () => JSON.stringify(files),
     bundle_target: zip,
+    import_compose_json: () => JSON.stringify({ ok: false, error: "no import here", name: "", yaml: "", networks: [], machines: [], notes: [] }),
   };
 }

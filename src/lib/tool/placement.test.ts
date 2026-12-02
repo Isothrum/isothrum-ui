@@ -57,9 +57,8 @@ describe("placeSwitch", () => {
     expect(placed[1].position).toEqual({ x: 47, y: 263 });
   });
 
-  test("comes with its first VLAN's LAN hanging under it, away from any LAN", () => {
-    const [vlanLan] = placeSwitch(far, [], []);
-    expect(vlanLan).toMatchObject({ type: "lan", width: 600, height: 300, data: { name: "vlan10", cidr: "10.10.10.0/24" } });
+  test("comes with no area away from any LAN: its VLANs are its ports", () => {
+    expect(placeSwitch(far, [], []).map((n) => n.type)).toEqual(["switch"]);
   });
 });
 

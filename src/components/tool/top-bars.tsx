@@ -18,6 +18,7 @@ export function TopLeft({ e }: Readonly<{ e: EditorModel }>) {
       <EditorMenu
         lang={e.lang}
         onExample={actions.loadExample}
+        onCompose={(f) => void actions.importCompose(f)}
         onShare={() => void share()}
         onClear={actions.clearLab}
         onFit={() => void e.flow.fitView({ padding: 0.4, duration: 300 })}

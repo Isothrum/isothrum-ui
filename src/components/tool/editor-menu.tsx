@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useTheme } from "next-themes";
-import { Check, CopyPlus, FolderOpen, Info, Languages, LayoutTemplate, Link2, LogIn, LogOut, Maximize, Menu, Moon, Newspaper, Palette, Save, Sun, Trash2 } from "lucide-react";
+import { Check, CopyPlus, FolderOpen, Info, Languages, LayoutTemplate, Link2, LogIn, LogOut, Maximize, Menu, Moon, Newspaper, Palette, Save, Sun, Trash2, FileUp } from "lucide-react";
 import { useAuthClient } from "@/lib/auth";
 import { LOCALES, localeNames } from "@/lib/i18n";
 import { EXAMPLES } from "@/lib/tool/examples";
@@ -33,6 +33,8 @@ interface ProjectActions {
 interface EditorMenuProps {
   lang: string;
   onExample: (make: () => Draft) => void;
+  /** Draws a Compose file picked from the computer. */
+  onCompose: (file: File) => void;
   onShare: () => void;
   design: Design;
   onDesign: (d: Design) => void;
@@ -43,6 +45,18 @@ interface EditorMenuProps {
   onClear: () => void;
   onFit: () => void;
   canClear: boolean;
+}
+
+/** Asks for a Compose file and hands it over. */
+function pickCompose(then: (file: File) => void) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".yml,.yaml";
+  input.onchange = () => {
+    const file = input.files?.[0];
+    if (file) then(file);
+  };
+  input.click();
 }
 
 /** Reports whether someone is signed in (mounted only where accounts exist). */
@@ -219,6 +233,9 @@ export function EditorMenu(p: Readonly<EditorMenuProps>) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
         <ExampleItems onExample={p.onExample} />
+        <DropdownMenuItem onClick={() => { pickCompose(p.onCompose); }}>
+          <FileUp /> {t.compose}
+        </DropdownMenuItem>
         {p.projects && <ProjectItems projects={p.projects} />}
         <DropdownMenuItem onClick={p.onShare} disabled={!p.canClear}>
           <Link2 /> {t.share}

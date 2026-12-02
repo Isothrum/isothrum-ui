@@ -110,6 +110,11 @@ export const de: EditorText = {
       `„${lab}“ aus GNS3 geöffnet: ${String(machines)} ${machines === 1 ? "Maschine" : "Maschinen"}, ${String(lans)} ${lans === 1 ? "LAN" : "LANs"}.`,
     undoBringsBack: "Rückgängig holt das vorherige Lab zurück.",
     gns3Unreadable: "Dieses GNS3-Projekt konnte nicht gelesen werden.",
+    composeOpened: (lab, machines, lans) =>
+      `„${lab}“ aus der Compose-Datei gezeichnet: ${String(machines)} Container, ${String(lans)} ${lans === 1 ? "LAN" : "LANs"}.`,
+    composeNotes: (notes) => `${String(notes)} Angabe${notes === 1 ? "" : "n"} der Datei, die die Zeichnung nicht trägt.`,
+    composeUnreadable: "Diese Compose-Datei konnte nicht gelesen werden.",
+    composeNone: "Keine Compose-Datei hier: eine compose.yaml (oder docker-compose.yml) ablegen, oder den Ordner, der eine enthält.",
   },
   windows: {
     machine: "Maschine",
@@ -147,6 +152,7 @@ export const de: EditorText = {
   },
   menu: {
     menu: "Menü",
+    compose: "Compose-Datei zeichnen…",
     examples: "Beispiele",
     level: (n: number, title: string) => `Stufe ${String(n)} — ${title}`,
     levels: { container: "Ein Container", webDb: "Ein Webserver und seine Datenbank", twoLans: "Zwei LANs und ein Router", vlans: "VLANs an einem Switch", vms: "Zwei VMs in einem LAN", vmLans: "VMs in zwei LANs" },

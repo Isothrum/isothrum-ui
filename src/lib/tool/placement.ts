@@ -3,7 +3,6 @@ import { lanBelow, newMachine, newSwitch } from "./create";
 import { belowLanHeader, snapToLanEdge } from "./geometry";
 import { MACHINE_H, MACHINE_W, ROUTER_H, ROUTER_W, SWITCH_H, SWITCH_W, isAppliance, isLan, isMachine, isRealRouter, isSwitch, sizeOf, unselected, type LabNode, type LanNode } from "./model";
 import type { Preset } from "./presets";
-import { vlanName } from "./vlans";
 
 /** Placing devices: where they land, and what comes with them. */
 
@@ -36,17 +35,14 @@ export function placeMachine(preset: Preset, position: XYPosition, nodes: LabNod
 }
 
 /**
- * The nodes after placing a switch at `at`: on a LAN's edge when near one; away from any LAN it
- * comes with its LAN, its first VLAN, hanging under it.
+ * The nodes after placing a switch at `at`: on a LAN's edge when near one. It comes with no area:
+ * its VLANs are its ports, and a machine joins one by a cable to a port of that VLAN (an area
+ * for one VLAN only had its machines look like they were on that one, whatever their port).
  */
 export function placeSwitch(at: XYPosition, nodes: LabNode[], lans: LanNode[]): LabNode[] {
   const sw = newSwitch(at, nodes);
   const snapped = snapToLanEdge(sw.position, lans, { w: SWITCH_W, h: SWITCH_H });
-  const placed = { ...sw, position: snapped, selected: true };
-  if (snapped !== sw.position) return [...unselected(nodes), placed];
-  const first = sw.data.vlans[0];
-  const lan = lanBelow({ x: sw.position.x + SWITCH_W / 2, y: sw.position.y + SWITCH_H / 2 }, nodes, { name: vlanName(first.id), cidr: first.cidr }, { w: 600, h: 300 });
-  return [lan, ...unselected(nodes), placed];
+  return [...unselected(nodes), { ...sw, position: snapped, selected: true }];
 }
 
 /**

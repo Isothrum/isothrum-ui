@@ -38,6 +38,17 @@ export function bundle_target(topology_json: string, target_dir: string): Uint8A
 export function choices_json(): string;
 
 /**
+ * JSON for the caller: a Compose file as something to draw ([`Imported`](crate::Imported)): its
+ * networks and machines, the drafted `isoloom.yml`, and the notes on what the file said that the
+ * draft doesn't carry; one that says why when the file can't be read.
+ *
+ * # Errors
+ *
+ * A JavaScript `Error` if the JSON couldn't be written, which its values never cause.
+ */
+export function import_compose_json(compose_yaml: string, name: string, source: string): string;
+
+/**
  * JSON for a JavaScript caller: the project's own [`File`](crate::File)s, next to `isoloom.yml`
  * where its paths point (the appliances' configurations, the provisioning steps' starters).
  *
@@ -65,6 +76,7 @@ export interface InitOutput {
     readonly bundle: (a: number, b: number) => [number, number, number, number];
     readonly bundle_target: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly choices_json: () => [number, number, number, number];
+    readonly import_compose_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly own_files_json: (a: number, b: number) => [number, number, number, number];
     readonly plan_json: (a: number, b: number) => [number, number, number, number];
     readonly __wbindgen_exn_store: (a: number) => void;

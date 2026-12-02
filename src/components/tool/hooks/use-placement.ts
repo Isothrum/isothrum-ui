@@ -1,3 +1,4 @@
+import { droppedOf, mayHoldCompose, type Dropped } from "@/lib/tool/compose-import";
 import type { DragEvent, MouseEvent, RefObject } from "react";
 import type { XYPosition } from "@xyflow/react";
 import { LAN_TOOL, NOTE_TOOL, SWITCH_TOOL } from "@/lib/tool/blocks";
@@ -22,10 +23,11 @@ interface Deps {
   closeMenus: () => void;
   /** Opens a dropped GNS3 project. */
   importGns3: (file: File) => void;
+  importCompose?: (dropped: Dropped) => void;
 }
 
 /** Placing devices, LANs, switches and notes: by a click on the canvas with a tool, or a drop. */
-export function usePlacement({ lab, lans, tools, presets, canvasRef, screenToFlowPosition, closeMenus, importGns3 }: Deps) {
+export function usePlacement({ lab, lans, tools, presets, canvasRef, screenToFlowPosition, closeMenus, importGns3, importCompose }: Deps) {
   const { setNodes } = lab;
   function addPreset(presetId: string, at?: XYPosition) {
     const preset = presets.find((p) => p.id === presetId);
@@ -71,6 +73,12 @@ export function usePlacement({ lab, lans, tools, presets, canvasRef, screenToFlo
       const file = [...e.dataTransfer.files].find((f) => f.name.endsWith(".gns3"));
       if (file) {
         importGns3(file);
+        return;
+      }
+      // A Compose file, or a folder that may hold one: drawn as a lab.
+      const dropped = droppedOf(e.dataTransfer);
+      if (mayHoldCompose(dropped)) {
+        importCompose?.(dropped);
         return;
       }
       const id = e.dataTransfer.getData(PRESET_MIME);
