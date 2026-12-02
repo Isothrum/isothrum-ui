@@ -150,6 +150,9 @@ export const es: EditorText = {
     examples: "Ejemplos",
     level: (n: number, title: string) => `Nivel ${String(n)} — ${title}`,
     levels: { container: "Un contenedor", webDb: "Un servidor web y su base de datos", twoLans: "Dos LAN y un router", vlans: "VLAN en un switch", vms: "Dos VM en una LAN", vmLans: "VM en dos LAN" },
+    /** What each level shows, in a line, and what its machines are. */
+    levelHints: { container: "Un servidor web, solo. Pulsa Ejecutar.", webDb: "Dos máquinas que se alcanzan.", twoLans: "El tráfico pasa de una red a otra.", vlans: "Un switch, dos redes separadas.", vms: "La misma idea, con máquinas virtuales completas.", vmLans: "Una oficina y sus servidores, en VM." },
+    levelRuns: { container: "Contenedores", vm: "VM" },
     share: "Copiar un enlace para compartir",
     fit: "Ajustar a la pantalla",
     clear: "Vaciar el lienzo",

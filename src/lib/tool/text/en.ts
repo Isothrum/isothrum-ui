@@ -158,6 +158,9 @@ export const en = {
     /** The examples by level (see `EXAMPLES`): "Level 1 — One container"… */
     level: (n: number, title: string) => `Level ${String(n)} — ${title}`,
     levels: { container: "One container", webDb: "A web server and its database", twoLans: "Two LANs and a router", vlans: "VLANs on a switch", vms: "Two VMs on a LAN", vmLans: "VMs on two LANs" },
+    /** What each level shows, in a line, and what its machines are. */
+    levelHints: { container: "A web server, alone. Press Run.", webDb: "Two machines that reach each other.", twoLans: "Traffic crosses from one network to another.", vlans: "One switch, two separate networks.", vms: "The same idea, with full virtual machines.", vmLans: "An office and its servers, on VMs." },
+    levelRuns: { container: "Containers", vm: "VMs" },
     share: "Copy a share link",
     fit: "Fit to screen",
     clear: "Clear the canvas",

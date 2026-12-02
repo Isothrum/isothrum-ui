@@ -6,6 +6,7 @@ import { Check, CopyPlus, FolderOpen, Info, Languages, LayoutTemplate, Link2, Lo
 import { useAuthClient } from "@/lib/auth";
 import { LOCALES, localeNames } from "@/lib/i18n";
 import { EXAMPLES } from "@/lib/tool/examples";
+import { cn } from "@/lib/utils";
 import { DESIGNS, type Design, type Draft } from "@/lib/tool/model";
 import {
   DropdownMenu,
@@ -180,10 +181,27 @@ function ExampleItems({ onExample }: Readonly<Pick<EditorMenuProps, "onExample">
       <DropdownMenuSubTrigger>
         <LayoutTemplate /> {t.examples}
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="w-64">
+      <DropdownMenuSubContent className="w-80 p-1.5">
         {EXAMPLES.map((ex, i) => (
-          <DropdownMenuItem key={ex.id} onClick={() => { onExample(ex.make); }}>
-            {t.level(i + 1, t.levels[ex.id])}
+          <DropdownMenuItem key={ex.id} className="items-start gap-3 rounded-lg px-2 py-2" onClick={() => { onExample(ex.make); }}>
+            <span
+              aria-hidden
+              className={cn(
+                "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full font-heading text-sm font-semibold",
+                ex.runs === "vm" ? "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300" : "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+              )}
+            >
+              {i + 1}
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex items-baseline gap-2">
+                <span className="font-heading text-sm font-semibold" aria-label={t.level(i + 1, t.levels[ex.id])}>
+                  {t.levels[ex.id]}
+                </span>
+                <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">{t.levelRuns[ex.runs]}</span>
+              </span>
+              <span className="text-xs text-muted-foreground">{t.levelHints[ex.id]}</span>
+            </span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuSubContent>

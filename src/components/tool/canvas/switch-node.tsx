@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useMemo } from "react";
-import { Handle, Position, useReactFlow, type NodeProps } from "@xyflow/react";
+import { Handle, Position, useReactFlow, useStore, type NodeProps } from "@xyflow/react";
 import { Plus, X } from "lucide-react";
 import { SWITCH_H, SWITCH_PORTS, SWITCH_W, TRUNK, cleanName, type SwitchNode } from "@/lib/tool/model";
 import { addVlan, changeVlan, cyclePort, removeVlan, vlanNumber } from "@/lib/tool/switch-edit";
@@ -131,7 +131,10 @@ export function SwitchNodeView({ id, data, selected }: NodeProps<SwitchNode>) {
     [id, selected, sketch],
   );
   const business = useBusiness();
-  const ports: (number | typeof TRUNK)[] = [...data.ports.map((_, i) => i), TRUNK];
+  // The separate trunk port is drawn only for a lab that has a cable in it: any numbered port can
+  // be set as a trunk (click it), so a new switch has no port standing apart.
+  const trunkCabled = useStore((s) => s.edges.some((c) => (c.source === id && c.sourceHandle === TRUNK) || (c.target === id && c.targetHandle === TRUNK)));
+  const ports: (number | typeof TRUNK)[] = [...data.ports.map((_, i) => i), ...(trunkCabled ? [TRUNK as typeof TRUNK] : [])];
   return (
     <div style={{ width: SWITCH_W, height: SWITCH_H }} className="group relative">
       <Frame drawable={box} fill="var(--card)" selected={selected} hardware={business} />

@@ -1,6 +1,6 @@
 import { twoVlans } from "./create";
 import { DEFAULT_OS } from "./os";
-import { LAN_BEHAVIOR, MACHINE_H, MACHINE_W, type CableEdge, type Draft, type LabNode, type LanData, type LanNode, type MachineData, type MachineNode } from "./model";
+import { LAN_BEHAVIOR, MACHINE_H, MACHINE_W, type CableEdge, type Draft, type LabNode, type LanData, type LanNode, type MachineData, type MachineNode, type PortMode } from "./model";
 
 /**
  * The labs the menu loads, as levels: each shows one more thing the editor does, and none mixes
@@ -72,13 +72,19 @@ function twoLans(vm: boolean): Draft {
   return { name: vm ? "office-lab" : "two-lans", nodes, edges };
 }
 
+/** The switch with its last port a trunk (it carries every VLAN). */
+function withTrunk<T extends { ports: PortMode[] }>(data: T): T {
+  return { ...data, ports: data.ports.map((mode, i) => (i === data.ports.length - 1 ? "trunk" : mode)) };
+}
+
 /**
  * Level 4: a switch with vlan10 and vlan20, two PCs on vlan10, a server on vlan20, and a router
  * on the trunk (router-on-a-stick: one address on each VLAN). Containers only.
  */
 function vlanSwitch(): Draft {
   const nodes: LabNode[] = [
-    { id: "s-sw1", type: "switch", position: { x: 40, y: 0 }, data: { ...twoVlans(), name: "sw1" } },
+    // The last port is set as the trunk: the router plugs into it.
+    { id: "s-sw1", type: "switch", position: { x: 40, y: 0 }, data: withTrunk({ ...twoVlans(), name: "sw1" }) },
     machine("m-router", { x: 180, y: -230 }, { ...base, name: "router", kind: "router", icon: "router" }),
     machine("m-pc1", { x: -140, y: 220 }, { ...base, name: "pc1", kind: "container", icon: "container", image: "alpine:3.20" }),
     machine("m-pc2", { x: 40, y: 220 }, { ...base, name: "pc2", kind: "container", icon: "container", image: "alpine:3.20" }),
@@ -86,7 +92,7 @@ function vlanSwitch(): Draft {
   ];
   const onSwitch = (id: string, m: string, mh: string, port: string, labels: [string, string]) => cable(id, [m, "s-sw1"], [mh, port], labels);
   const edges = [
-    onSwitch("c-1", "m-router", "port", "trunk", ["eth0", "T"]),
+    onSwitch("c-1", "m-router", "port", "p8", ["eth0", "8"]),
     onSwitch("c-2", "m-pc1", "top", "p1", ["eth0", "1"]),
     onSwitch("c-3", "m-pc2", "top", "p2", ["eth0", "2"]),
     onSwitch("c-4", "m-srv", "top", "p5", ["eth0", "5"]),
@@ -107,17 +113,19 @@ function twoVms(): Draft {
 /** One example of the ladder: its id (its title in the editor's text) and the lab it loads. */
 export interface Example {
   id: "container" | "webDb" | "twoLans" | "vlans" | "vms" | "vmLans";
+  /** What its machines are: every one a container, or every one a VM. */
+  runs: "container" | "vm";
   make: () => Draft;
 }
 
 /** The examples, by level (level 1 first): containers first, then the same kinds of lab with VMs. */
 export const EXAMPLES: readonly Example[] = [
-  { id: "container", make: oneContainer },
-  { id: "webDb", make: webAndDb },
-  { id: "twoLans", make: () => twoLans(false) },
-  { id: "vlans", make: vlanSwitch },
-  { id: "vms", make: twoVms },
-  { id: "vmLans", make: () => twoLans(true) },
+  { id: "container", runs: "container", make: oneContainer },
+  { id: "webDb", runs: "container", make: webAndDb },
+  { id: "twoLans", runs: "container", make: () => twoLans(false) },
+  { id: "vlans", runs: "container", make: vlanSwitch },
+  { id: "vms", runs: "vm", make: twoVms },
+  { id: "vmLans", runs: "vm", make: () => twoLans(true) },
 ];
 
 /** The office lab (level 6): two LANs of VMs joined by a router. Kept for hosts that load it. */
