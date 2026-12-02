@@ -76,6 +76,7 @@ export const en = {
     runTitle: "Run the lab on this machine (Docker)",
     startingLog: "Starting the lab with docker compose…",
     window: "Run on this machine",
+    details: "Lab status and log",
     running: "The lab is running. Select a LAN or a cable to capture its traffic.",
     stopped: "The lab is stopped.",
     noDocker:

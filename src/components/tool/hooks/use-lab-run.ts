@@ -47,7 +47,6 @@ export function useLabRun({ state, panel, autoStart, live, captures, lab, t }: D
   async function runLab() {
     if (!invoke || !lab.plan?.isoloom_yml) return;
     setRun("starting");
-    panel.setRunOpen(true);
     panel.setRunLog(lab.hasVms ? t.run.startingVmsLog : t.run.startingLog);
     try {
       const files = lab.engine ? ownFiles(lab.engine, lab.topology) : [];
@@ -56,7 +55,9 @@ export function useLabRun({ state, panel, autoStart, live, captures, lab, t }: D
       setStarted(yaml);
       setRun("running");
     } catch (e) {
+      // A start that failed is the one launch that opens the Run window by itself: its log says why.
       panel.setRunLog(String(e));
+      panel.setRunOpen(true);
       setRun("stopped");
     }
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Download, Play, Square, RotateCw } from "lucide-react";
+import { CircleAlert, CircleCheck, Download, PanelRight, Play, Square, RotateCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { EditorMenu } from "./editor-menu";
@@ -52,6 +52,17 @@ function StatusButton({ e }: Readonly<{ e: EditorModel }>) {
   );
 }
 
+/** Desktop app: opens or closes the Run window (the lab's machines and its log). A launch doesn't open it: this does, and a start that failed. */
+function RunDetailsButton({ e }: Readonly<{ e: EditorModel }>) {
+  const { panel, state } = e.desk;
+  if (state.run === "stopped" && !panel.runLog) return null;
+  return (
+    <Button variant="outline" size="icon" onClick={() => { panel.setRunOpen(!panel.runOpen); }} title={e.t.run.details} aria-label={e.t.run.details} aria-pressed={panel.runOpen} className="size-9 bg-popover shadow-sm">
+      <PanelRight />
+    </Button>
+  );
+}
+
 /** Desktop app: run the lab on this machine, or stop it. */
 function RunButton({ e }: Readonly<{ e: EditorModel }>) {
   const { t, hasVms } = e;
@@ -96,6 +107,7 @@ export function TopRight({ e }: Readonly<{ e: EditorModel }>) {
     <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
       {!e.empty && <StatusButton e={e} />}
       {e.invoke && <RunButton e={e} />}
+      {e.invoke && <RunDetailsButton e={e} />}
       <Button onClick={() => { e.setExportOpen((o) => !o); }} disabled={!e.engine || e.empty} className="h-9 shadow-sm">
         <Download data-icon="inline-start" /> {e.t.export}
       </Button>

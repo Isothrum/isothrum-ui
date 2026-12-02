@@ -8,18 +8,27 @@ import { DeviceIcon } from "./canvas/device-icon";
 import { PRESET_MIME } from "./hooks/use-placement";
 import { useText } from "./text";
 
-/** A kind's picture: the device's, the hub's ports (one network, one color) or the switch's (two VLANs). */
-function BlockIcon({ option }: Readonly<{ option: BlockOption }>) {
-  if (option.preset) return <DeviceIcon data={option.preset.data} size="sm" />;
-  const hub = option.tool === HUB_TOOL;
-  const ports = hub ? ["#1971c2", "#1971c2", "#1971c2", "#1971c2"] : ["#7048e8", "#7048e8", "#2f9e44", "#2f9e44"];
+/** Port colors of the blocks drawn as a faceplate: the hub's (one network), the switch's (two VLANs), the router's (the accent of its node). */
+const HUB_PORTS = ["#1971c2", "#1971c2", "#1971c2", "#1971c2"];
+const SWITCH_PORTS = ["#7048e8", "#7048e8", "#2f9e44", "#2f9e44"];
+const ROUTER_PORTS = ["#d97706", "#d97706", "#d97706", "#d97706"];
+
+/** A network device as its ports on a pastel tile; `split` parts them in two pairs (a router stands between two networks). */
+function PortsIcon({ ports, pastel, split }: Readonly<{ ports: string[]; pastel: string; split?: boolean }>) {
   return (
-    <span className="flex size-8 shrink-0 items-center justify-center gap-[2px] rounded-md ring-1 ring-foreground/10" style={{ backgroundColor: hub ? "var(--pastel-blue)" : "var(--pastel-violet)" }} aria-hidden>
+    <span className="flex size-8 shrink-0 items-center justify-center gap-[2px] rounded-md ring-1 ring-foreground/10" style={{ backgroundColor: pastel }} aria-hidden>
       {ports.map((c, i) => (
-        <span key={i} className="h-3 w-1 rounded-[1px]" style={{ background: c }} />
+        <span key={i} className={cn("h-3 w-1 rounded-[1px]", split && i === ports.length / 2 && "ml-[3px]")} style={{ background: c }} />
       ))}
     </span>
   );
+}
+
+/** A kind's picture: the network devices as their ports (hub, switch, router), any other device as its own icon. */
+function BlockIcon({ option }: Readonly<{ option: BlockOption }>) {
+  if (option.preset?.data.icon === "router") return <PortsIcon ports={ROUTER_PORTS} pastel="var(--pastel-yellow)" split />;
+  if (option.preset) return <DeviceIcon data={option.preset.data} size="sm" />;
+  return option.tool === HUB_TOOL ? <PortsIcon ports={HUB_PORTS} pastel="var(--pastel-blue)" /> : <PortsIcon ports={SWITCH_PORTS} pastel="var(--pastel-violet)" />;
 }
 
 /** One kind in a block's list: what it is, its key, and (a saved device) a way to forget it. */

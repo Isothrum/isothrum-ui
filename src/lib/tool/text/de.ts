@@ -69,6 +69,7 @@ export const de: EditorText = {
     runTitle: "Das Lab auf diesem Rechner starten (Docker)",
     startingLog: "Lab wird mit docker compose gestartet…",
     window: "Auf diesem Rechner ausführen",
+    details: "Lab-Status und Protokoll",
     running: "Das Lab läuft. Ein LAN oder ein Kabel auswählen, um seinen Verkehr mitzuschneiden.",
     stopped: "Das Lab ist gestoppt.",
     noDocker:
