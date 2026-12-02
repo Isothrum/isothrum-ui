@@ -1,5 +1,5 @@
 import type { XYPosition } from "@xyflow/react";
-import { LAN_H, LAN_W, MACHINE_H, MACHINE_W, isAppliance, isLan, sizeOf, type LabNode, type LanNode, type MachineNode, type Side } from "./model";
+import { LAN_H, LAN_HEADER, LAN_W, MACHINE_H, MACHINE_W, isAppliance, isLan, sizeOf, type LabNode, type LanNode, type MachineNode, type Side } from "./model";
 
 /** Where things sit on the canvas: LAN areas, their borders, and what snaps onto them. */
 
@@ -106,4 +106,15 @@ export function lansAround(m: MachineNode, nodes: LabNode[]): LanNode[] {
   const c = drawnCenter(m);
   const onEdge = isAppliance(m) ? lanUnder(m, nodes.filter(isLan))?.lan.id : undefined;
   return nodes.filter(isLan).filter((l) => (!l.data.hidden || l.id === onEdge) && within(lanRect(l), c));
+}
+
+/**
+ * Where a machine of `size` at `position` goes so it doesn't cover a LAN's header (its name,
+ * block and toggles): when it sits in a drawn LAN with its top over the header, just under it.
+ * `position` itself when it covers no header.
+ */
+export function belowLanHeader(position: XYPosition, size: { w: number; h: number }, lans: LanNode[]): XYPosition {
+  const center = { x: position.x + size.w / 2, y: position.y + size.h / 2 };
+  const under = lans.find((l) => !l.data.hidden && insideLan(center, l) && position.y < l.position.y + LAN_HEADER);
+  return under ? { x: position.x, y: under.position.y + LAN_HEADER } : position;
 }

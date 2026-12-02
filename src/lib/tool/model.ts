@@ -176,6 +176,8 @@ export const MACHINE_W = 120;
 export const MACHINE_H = 116;
 export const LAN_W = 420;
 export const LAN_H = 300;
+/** The band at a LAN's top that holds its name, block and toggles: no machine sits over it. */
+export const LAN_HEADER = 44;
 
 /** How big a node is drawn: what snapping and "is it inside the LAN" go by. */
 export function sizeOf(n: LabNode): { w: number; h: number } {
@@ -197,9 +199,10 @@ export function centerOf(n: LabNode, fallback: { w: number; h: number } = { w: M
 /**
  * How a LAN behaves on the canvas, as an Excalidraw frame: it is moved and selected by its label
  * only, so a click or a drag inside it reaches the canvas (placing a device, drawing a selection
- * box). Not saved: applied to every LAN when it is created or loaded.
+ * box). It is drawn under the cables (`zIndex`), so a cable from a machine in it stays in
+ * sight. Not saved: applied to every LAN when it is created or loaded.
  */
-export const LAN_BEHAVIOR = { dragHandle: ".lan-handle", className: "pointer-events-none" } as const;
+export const LAN_BEHAVIOR = { dragHandle: ".lan-handle", className: "pointer-events-none", zIndex: -1 } as const;
 
 /** Which side of a LAN an appliance sits on, when it is snapped onto one. */
 export type Side = "top" | "bottom" | "left" | "right";

@@ -1,7 +1,7 @@
 import type { NodeChange, XYPosition } from "@xyflow/react";
 import { lanBelow, newMachine, newSwitch } from "./create";
-import { snapToLanEdge } from "./geometry";
-import { MACHINE_H, MACHINE_W, ROUTER_H, ROUTER_W, SWITCH_H, SWITCH_W, isAppliance, isRealRouter, isSwitch, sizeOf, unselected, type LabNode, type LanNode } from "./model";
+import { belowLanHeader, snapToLanEdge } from "./geometry";
+import { MACHINE_H, MACHINE_W, ROUTER_H, ROUTER_W, SWITCH_H, SWITCH_W, isAppliance, isLan, isMachine, isRealRouter, isSwitch, sizeOf, unselected, type LabNode, type LanNode } from "./model";
 import type { Preset } from "./presets";
 import { vlanName } from "./vlans";
 
@@ -29,9 +29,10 @@ export function placeAppliance(preset: Preset, position: XYPosition, dropped: bo
   return [lan, ...unselected(nodes), m];
 }
 
-/** The nodes after placing a machine at `position`, selected. */
+/** The nodes after placing a machine at `position`, selected (under a LAN's header, not over it). */
 export function placeMachine(preset: Preset, position: XYPosition, nodes: LabNode[]): LabNode[] {
-  return [...unselected(nodes), { ...newMachine(preset, position, nodes), selected: true }];
+  const at = belowLanHeader(position, { w: MACHINE_W, h: MACHINE_H }, nodes.filter(isLan));
+  return [...unselected(nodes), { ...newMachine(preset, at, nodes), selected: true }];
 }
 
 /**
@@ -48,13 +49,22 @@ export function placeSwitch(at: XYPosition, nodes: LabNode[], lans: LanNode[]): 
   return [lan, ...unselected(nodes), placed];
 }
 
-/** Routers, firewalls and switches are magnetic: dragged near a LAN's border, they land on it. */
+/**
+ * Routers, firewalls and switches are magnetic: dragged near a LAN's border, they land on it.
+ * Other machines dragged into a LAN stay under its header (a LAN moved with them carries them as they are).
+ */
 export function snapMoves(changes: NodeChange<LabNode>[], nodes: LabNode[], lans: LanNode[]): NodeChange<LabNode>[] {
+  const moving = new Set(changes.flatMap((c) => (c.type === "position" ? [c.id] : [])));
+  const still = lans.filter((l) => !moving.has(l.id));
   return changes.map((c) => {
     if (c.type !== "position" || !c.position) return c;
     const n = nodes.find((x) => x.id === c.id);
     if (n && isAppliance(n)) return { ...c, position: snapToLanEdge(c.position, lans, sizeOf(n)) };
     if (n && isSwitch(n)) return { ...c, position: snapToLanEdge(c.position, lans, { w: SWITCH_W, h: SWITCH_H }) };
+    if (n && isMachine(n)) {
+      const at = belowLanHeader(c.position, sizeOf(n), still);
+      if (at !== c.position) return { ...c, position: at };
+    }
     return c;
   });
 }

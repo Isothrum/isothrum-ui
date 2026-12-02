@@ -45,6 +45,11 @@ test("placeMachine adds the machine selected, the rest unselected", () => {
   ]);
 });
 
+test("placeMachine puts a machine placed over a LAN's header just under it", () => {
+  const placed = placeMachine(preset("web"), { x: 100, y: 10 }, [office]);
+  expect(placed[1].position).toEqual({ x: 100, y: 44 });
+});
+
 describe("placeSwitch", () => {
   test("lands on a LAN's border when placed near it", () => {
     const placed = placeSwitch({ x: 217, y: 293 }, [office], [office]);
@@ -68,6 +73,15 @@ describe("snapMoves", () => {
 
   test("switches land on it too, by their own size", () => {
     expect(snapMoves([move("sw", { x: 47, y: 250 })], nodes, [office])[0]).toEqual(move("sw", { x: 47, y: 263 }));
+  });
+
+  test("other machines dragged over a LAN's header land just under it", () => {
+    expect(snapMoves([move("web", { x: 100, y: 10 })], nodes, [office])[0]).toEqual(move("web", { x: 100, y: 44 }));
+  });
+
+  test("a machine moved with its LAN is carried as it is", () => {
+    const changes = [move("office", { x: 0, y: -50 }), move("web", { x: 100, y: -30 })];
+    expect(snapMoves(changes, nodes, [office])[1]).toBe(changes[1]);
   });
 
   test("other machines, and other changes, are left as they are", () => {
