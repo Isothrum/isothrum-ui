@@ -9,34 +9,15 @@ import { cn } from "@/lib/utils";
 import { RunningLabMenus } from "./context-menus";
 import { SessionWatch } from "./editor-menu";
 import { FlowCanvas } from "./flow-canvas";
-import { useEditor, type EditorModel } from "./hooks/use-editor";
+import { useEditor } from "./hooks/use-editor";
 import { Overlays } from "./overlays";
 import { EditorTextContext } from "./text";
 import { Toolbar } from "./toolbar";
 import { TopLeft, TopRight } from "./top-bars";
 import { EditorWindows } from "./windows/editor-windows";
 
-/** The hidden file input a GNS3 project is picked with (the menu opens it). */
-function Gns3Input({ e, input }: Readonly<{ e: EditorModel; input: React.RefObject<HTMLInputElement | null> }>) {
-  return (
-    <input
-      ref={input}
-      type="file"
-      accept=".gns3,application/json"
-      hidden
-      aria-label={e.t.menu.gns3File}
-      onChange={(ev) => {
-        const file = ev.target.files?.[0];
-        if (file) void e.actions.importGns3(file);
-        ev.target.value = "";
-      }}
-    />
-  );
-}
-
 function Editor({ lang, accounts }: Readonly<{ lang: string; accounts: boolean }>) {
   const canvasRef = useRef<HTMLDivElement>(null);
-  const gns3Input = useRef<HTMLInputElement>(null);
   const e = useEditor(lang, accounts, canvasRef);
   const { tools } = e;
   return (
@@ -53,10 +34,9 @@ function Editor({ lang, accounts }: Readonly<{ lang: string; accounts: boolean }
       onDrop={e.placement.onDrop}
       data-design={e.design.design}
     >
-      <Gns3Input e={e} input={gns3Input} />
       {accounts && <SessionWatch onChange={e.projects.setSignedInNow} />}
       <FlowCanvas e={e} />
-      <TopLeft e={e} onImportGns3={() => gns3Input.current?.click()} />
+      <TopLeft e={e} />
       <Toolbar e={e} />
       <TopRight e={e} />
       <Overlays e={e} />

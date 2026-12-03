@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { insideLan, lanRect, lanUnder, lansAround, sideOnLan, snapToLanEdge, within } from "./geometry";
+import { belowLanHeader, insideLan, lanRect, lanUnder, lansAround, sideOnLan, snapToLanEdge, within } from "./geometry";
 import { MACHINE_H, MACHINE_W } from "./model";
 import { autoRouter, lan, machine } from "@/test/builders";
 
@@ -76,5 +76,20 @@ describe("lansAround", () => {
     const hidden = { ...office, data: { ...office.data, hidden: true } };
     const r = autoRouter("r", centeredOn({ x: 400, y: 100 }));
     expect(lansAround(r, [hidden, r]).map((l) => l.id)).toEqual(["office"]);
+  });
+});
+
+describe("belowLanHeader", () => {
+  const size = { w: 120, h: 116 };
+
+  test("moves a machine whose top covers a LAN's header just under it", () => {
+    expect(belowLanHeader({ x: 100, y: 10 }, size, [lan("office")])).toEqual({ x: 100, y: 44 });
+  });
+
+  test("leaves a machine under the header, outside any LAN, or in a hidden LAN where it is", () => {
+    const at = { x: 100, y: 10 };
+    expect(belowLanHeader({ x: 100, y: 60 }, size, [lan("office")])).toEqual({ x: 100, y: 60 });
+    expect(belowLanHeader({ x: 900, y: 10 }, size, [lan("office")])).toEqual({ x: 900, y: 10 });
+    expect(belowLanHeader(at, size, [lan("office", { hidden: true })])).toBe(at);
   });
 });

@@ -54,7 +54,8 @@ describe("normalizeDraft", () => {
     const stored = { name: "x", nodes: [lan("office"), autoRouter("r")], edges: [cable("c", "r", "office", { sourceHandle: "left" })] };
     const d = normalizeDraft(stored);
     expect(d?.nodes[0]).toMatchObject(LAN_BEHAVIOR);
-    expect(d?.edges[0].sourceHandle).toBe("port");
+    // A router's cable, saved on its side when it was a box, moves onto its first port.
+    expect(d?.edges[0].sourceHandle).toBe("eth0");
   });
 
   test("names a stored machine's OS and Cisco OS as Isoloom does now", () => {

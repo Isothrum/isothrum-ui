@@ -16,13 +16,17 @@ import {
   idleByDefault,
   imageName,
   isAppliance,
-  isRealRouter,
+  isRouter,
   nodeName,
   sizeOf,
   uid,
   unselected,
+  isHub,
+  isSwitch,
+  switchWidth,
+  switchPortX,
 } from "./model";
-import { autoRouter, byText, lan, machine, note, realRouter, switchNode } from "@/test/builders";
+import { autoRouter, byText, firewall, hubNode, lan, machine, note, realRouter, switchNode } from "@/test/builders";
 import { engineChoices } from "@/test/shipped-engine";
 
 describe("applianceInterface", () => {
@@ -62,15 +66,17 @@ describe("images", () => {
 });
 
 describe("kinds of node", () => {
-  test("a router you configure is a real router; the automatic one is not", () => {
-    expect(isRealRouter(realRouter("frr"))).toBe(true);
-    expect(isRealRouter(autoRouter("r"))).toBe(false);
+  test("a router is one whatever it runs as: the automatic one, or one you configure; a firewall isn't", () => {
+    expect([isRouter(realRouter("frr")), isRouter(autoRouter("r")), isRouter(firewall("fw"))]).toEqual([true, true, false]);
   });
 
-  test("routers and firewalls are appliances; servers are not", () => {
-    expect(isAppliance(autoRouter("r"))).toBe(true);
-    expect(isAppliance(machine("fw", { icon: "shield" }))).toBe(true);
-    expect(isAppliance(machine("web", { icon: "server" }))).toBe(false);
+  test("a firewall is an appliance (one connection point); routers, with their ports, and servers are not", () => {
+    expect(isAppliance(firewall("fw"))).toBe(true);
+    expect([isAppliance(autoRouter("r")), isAppliance(machine("web", { icon: "server" }))]).toEqual([false, false]);
+  });
+
+  test("a hub is a switch with one network; a switch with VLANs isn't a hub", () => {
+    expect([isHub(hubNode("lan1")), isSwitch(hubNode("lan1")), isHub(switchNode("sw"))]).toEqual([true, true, false]);
   });
 
   test("names a note 'note' and anything else by its name", () => {
@@ -85,10 +91,19 @@ describe("sizeOf", () => {
     expect(sizeOf({ ...lan("l"), width: undefined, height: undefined })).toEqual({ w: LAN_W, h: LAN_H });
   });
 
-  test("sizes switches, real routers and machines by their faceplate or box", () => {
+  test("sizes switches, routers and machines by their faceplate or box", () => {
     expect(sizeOf(switchNode("sw"))).toEqual({ w: SWITCH_W, h: SWITCH_H });
     expect(sizeOf(realRouter("frr"))).toEqual({ w: ROUTER_W, h: ROUTER_H });
-    expect(sizeOf(autoRouter("r"))).toEqual({ w: MACHINE_W, h: MACHINE_H });
+    expect(sizeOf(autoRouter("r"))).toEqual({ w: ROUTER_W, h: ROUTER_H });
+    expect(sizeOf(firewall("fw"))).toEqual({ w: MACHINE_W, h: MACHINE_H });
+  });
+
+  test("a switch or hub with more than eight ports is a port's step wider for each", () => {
+    expect(switchWidth(8)).toBe(SWITCH_W);
+    expect(sizeOf(hubNode("lan1"))).toEqual({ w: SWITCH_W, h: SWITCH_H });
+    const wide = hubNode("lan1");
+    expect(sizeOf({ ...wide, data: { ...wide.data, ports: Array.from({ length: 10 }, () => null) } }).w).toBe(SWITCH_W + 60);
+    expect(switchPortX(9)).toBeLessThan(switchWidth(10));
   });
 
   test("sizes a note by its own size, 200 by 90 when it has none", () => {
@@ -131,5 +146,16 @@ test("unselected clears the selection of every node", () => {
 describe("the network appliances, as Isoloom has them", () => {
   test("every network appliance, and only those", async () => {
     expect(APPLIANCES.map((a) => a.id).sort(byText)).toEqual([...(await engineChoices()).appliances].sort(byText));
+  });
+});
+
+describe("hasScreen", () => {
+  test("a VM has its display, a container only with a VNC server", async () => {
+    const { hasScreen } = await import("./model");
+    expect(hasScreen({ kind: "vm", image: "", ports: "" })).toBe(true);
+    expect(hasScreen({ kind: "container", image: "nginx:alpine", ports: "80" })).toBe(false);
+    expect(hasScreen({ kind: "container", image: "consol/debian-xfce-vnc:latest", ports: "" })).toBe(true);
+    expect(hasScreen({ kind: "container", image: "my/desktop", ports: "80, 5901" })).toBe(true);
+    expect(hasScreen({ kind: "router", image: "", ports: "" })).toBe(false);
   });
 });

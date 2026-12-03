@@ -18,7 +18,15 @@ export function machine(id: string, data: Partial<MachineData> = {}, position: A
   };
 }
 
-/** An automatic router (the kind that is no machine). */
+/** A firewall: a box with one connection point, which snaps onto a LAN area's edge. */
+export const firewall = (id: string, position: At = { x: 0, y: 0 }): MachineNode => machine(id, { icon: "shield", image: "alpine:3.20" }, position);
+
+/** A hub: one network named after it (10.10.1.0/24 with internet unless `net` says otherwise), eight ports. */
+export function hubNode(id: string, net: Partial<{ cidr: string; internet: boolean }> = {}, position: At = { x: 0, y: 0 }): SwitchNode {
+  return { id, type: "switch", position, data: { name: id, vlans: [], ports: Array.from({ length: 8 }, () => null), hub: { cidr: "10.10.1.0/24", internet: true, ...net } } };
+}
+
+/** An automatic router (the kind that is no machine): drawn with ports, as every router. */
 export const autoRouter = (id: string, position: At = { x: 0, y: 0 }): MachineNode => machine(id, { kind: "router", icon: "router", image: "" }, position);
 
 /** A router you configure (FRR in a container): drawn with ports. */

@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { facingSides, shownCables } from "./facing";
-import { autoRouter, cable, lan, machine, switchNode } from "@/test/builders";
+import { cable, firewall, lan, machine, switchNode } from "@/test/builders";
 
 const office = lan("office");
 const vlanArea = lan("v20", { name: "vlan20" }, { x: 2000 });
 /** On the office LAN's right border. */
-const r = autoRouter("r", { x: 340, y: 92 });
+const r = firewall("r", { x: 340, y: 92 });
 const web = machine("web", {}, { x: 140, y: 92 });
 const dmz = machine("dmz", {}, { x: 600, y: 92 });
 const cli = machine("cli", {}, { x: 140, y: 500 });

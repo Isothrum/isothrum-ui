@@ -1,7 +1,6 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Download, Play, Square } from "lucide-react";
-import { vlanExample } from "@/lib/tool/examples";
+import { CircleAlert, CircleCheck, Download, PanelRight, Play, Square, RotateCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { EditorMenu } from "./editor-menu";
@@ -9,7 +8,7 @@ import { copyShareLink } from "./hooks/use-shared-link";
 import type { EditorModel } from "./hooks/use-editor";
 
 /** Top left: the menu, and where the lab is saved. */
-export function TopLeft({ e, onImportGns3 }: Readonly<{ e: EditorModel; onImportGns3: () => void }>) {
+export function TopLeft({ e }: Readonly<{ e: EditorModel }>) {
   const { projects, actions, lab, design, t } = e;
   const { proj } = projects;
   const share = () => copyShareLink({ name: lab.labName, nodes: lab.nodes, edges: lab.edges, design: design.design }, e.lang, e.setToast, t);
@@ -18,16 +17,16 @@ export function TopLeft({ e, onImportGns3 }: Readonly<{ e: EditorModel; onImport
     <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
       <EditorMenu
         lang={e.lang}
-        onExample={() => { actions.loadExample(); }}
-        onVlanExample={() => { actions.loadExample(vlanExample); }}
+        onExample={actions.loadExample}
+        onCompose={(f) => void actions.importCompose(f)}
         onShare={() => void share()}
-        onImportGns3={onImportGns3}
         onClear={actions.clearLab}
         onFit={() => void e.flow.fitView({ padding: 0.4, duration: 300 })}
         canClear={!e.empty}
         design={design.design}
         onDesign={design.chooseDesign}
         accounts={e.accounts}
+        desktop={!!e.invoke}
         projects={projectActions}
       />
       {projects.signedIn && proj.project && (
@@ -53,15 +52,33 @@ function StatusButton({ e }: Readonly<{ e: EditorModel }>) {
   );
 }
 
+/** Desktop app: opens or closes the Run window (the lab's machines and its log). A launch doesn't open it: this does, and a start that failed. */
+function RunDetailsButton({ e }: Readonly<{ e: EditorModel }>) {
+  const { panel, state } = e.desk;
+  if (state.run === "stopped" && !panel.runLog) return null;
+  return (
+    <Button variant="outline" size="icon" onClick={() => { panel.setRunOpen(!panel.runOpen); }} title={e.t.run.details} aria-label={e.t.run.details} aria-pressed={panel.runOpen} className="size-9 bg-popover shadow-sm">
+      <PanelRight />
+    </Button>
+  );
+}
+
 /** Desktop app: run the lab on this machine, or stop it. */
 function RunButton({ e }: Readonly<{ e: EditorModel }>) {
   const { t, hasVms } = e;
   const { run, info } = e.desk.state;
   if (run === "running" || run === "stopping") {
     return (
-      <Button variant="outline" onClick={() => void e.run.stopLab()} disabled={run === "stopping"} className="h-9 bg-popover shadow-sm">
-        <Square data-icon="inline-start" /> {run === "stopping" ? t.run.stopping : t.run.stop}
-      </Button>
+      <>
+        {e.run.changed && (
+          <Button onClick={() => void e.run.applyChanges()} disabled={!e.plan?.ok || e.issues.length > 0} title={t.run.applyTitle} className="h-9 shadow-sm">
+            <RotateCw data-icon="inline-start" /> {t.run.apply}
+          </Button>
+        )}
+        <Button variant="outline" onClick={() => void e.run.stopLab()} disabled={run === "stopping"} className="h-9 bg-popover shadow-sm">
+          <Square data-icon="inline-start" /> {run === "stopping" ? t.run.stopping : t.run.stop}
+        </Button>
+      </>
     );
   }
   const vagrant = !!info?.vagrant;
@@ -90,6 +107,7 @@ export function TopRight({ e }: Readonly<{ e: EditorModel }>) {
     <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
       {!e.empty && <StatusButton e={e} />}
       {e.invoke && <RunButton e={e} />}
+      {e.invoke && <RunDetailsButton e={e} />}
       <Button onClick={() => { e.setExportOpen((o) => !o); }} disabled={!e.engine || e.empty} className="h-9 shadow-sm">
         <Download data-icon="inline-start" /> {e.t.export}
       </Button>

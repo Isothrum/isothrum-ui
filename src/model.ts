@@ -7,7 +7,7 @@ export * from "@/lib/tool/model";
 export { type Topology, type LaidOut, draftFromTopology } from "@/lib/tool/layout";
 export { toTopology } from "@/lib/tool/topology";
 export { PORT_PROTOCOLS, readPorts, portsText, type Service } from "@/lib/tool/ports";
-export { exampleLab, vlanExample } from "@/lib/tool/examples";
+export { EXAMPLES, exampleLab, vlanExample, type Example } from "@/lib/tool/examples";
 export { planOf, ownFiles, type Engine, type Plan, type GeneratedFile } from "@/lib/tool/engine";
 export { groupByTarget, type Target, type TargetText } from "@/lib/tool/export-targets";
 export { canvasIssues, type IssueText } from "@/lib/tool/issues";

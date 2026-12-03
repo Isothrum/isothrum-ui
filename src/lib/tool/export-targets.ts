@@ -1,16 +1,19 @@
 import type { GeneratedFile } from "./engine";
 
 /**
- * The Isoloom outputs in a lab's zip, as the Export window lists them: how each is named for
- * people, the one Isoloom command that starts it (from the unzipped folder), and the same thing
- * with the tool itself.
+ * The Isoloom outputs in a lab's zip, as the Export window lists them: one row per provider,
+ * named shortly, with the command that starts it from the unzipped folder (Isoloom's, and the
+ * tool's own). The ways that run every machine in its own container or VM come first; Docker on
+ * one VM is listed apart, under "other ways to run". What isn't a way to run (Isoloom's
+ * `resolved.json`, shared helper folders) isn't listed, though the zip keeps it.
  */
 
-/** The words the names take (the editor's text). */
+/** The words the names take that aren't a product's name (the editor's text). */
 export interface TargetText {
-  containersAndVms: string;
-  oneVmPerMachine: string;
-  dockerOnOneVm: string;
+  /** `hosted`: the Compose file, for a hosting service that runs it. */
+  hosted: string;
+  /** `external`: machines that already exist, set up over SSH. */
+  external: string;
 }
 
 export interface Target {
@@ -19,6 +22,8 @@ export interface Target {
   name: string;
   isoloom: string | null;
   run: string;
+  /** Docker on one VM (cloud-docker, docker-vm): listed apart, under "other ways to run". */
+  other: boolean;
 }
 
 const CLOUDS: Partial<Record<string, string>> = {
@@ -30,38 +35,48 @@ const CLOUDS: Partial<Record<string, string>> = {
   oci: "Oracle Cloud",
 };
 
-type Described = Pick<Target, "name" | "isoloom" | "run">;
+/** The order of the main ways (containers, then VMs, then machines that exist already), then of the other ways. */
+const ORDER = ["docker", "hosted", "kubernetes", "vagrant", "proxmox", "esxi", "cloud-vm", "external"];
+const OTHER_ORDER = ["docker-vm", "cloud-docker"];
 
-/** A cloud output (one folder per cloud): Docker on one VM, or one VM per machine. */
-function cloudTarget(target: string, cloud: string | undefined, terraform: string, t: TargetText): Described {
-  const where = CLOUDS[cloud ?? ""] ?? String(cloud);
-  if (target === "cloud-docker") return { name: `${where} (${t.dockerOnOneVm})`, isoloom: `isoloom run cloud-docker --cloud ${String(cloud)}`, run: terraform };
-  return { name: `${where} (${t.oneVmPerMachine})`, isoloom: `isoloom run cloud-vm --cloud ${String(cloud)}`, run: terraform };
-}
+/** What Isoloom writes beside the targets, and the targets it no longer offers (`hybrid`): not listed. */
+const NOT_LISTED = new Set(["resolved.json", ".gitignore", ".generated", "configure", "catalogue", "hybrid"]);
+
+type Described = Pick<Target, "name" | "isoloom" | "run" | "other">;
+
+const cloudName = (cloud: string | undefined) => CLOUDS[cloud ?? ""] ?? String(cloud);
 
 function describe(dir: string, t: TargetText): Described {
   const [target, cloud] = dir.split("/") as [string, string | undefined];
-  const terraform = `cd .isoloom/${dir} && terraform init && terraform apply`;
+  // The commands are for the download, where each target is a folder beside isoloom.yml.
+  const terraform = `cd ${dir} && terraform init && terraform apply`;
+  const main = (name: string, isoloom: string | null, run: string): Described => ({ name, isoloom, run, other: false });
   switch (target) {
     case "docker":
-      return { name: "Docker Compose", isoloom: "isoloom run docker", run: "docker compose -f .isoloom/docker/compose.yml up -d" };
-    case "hybrid":
-      return { name: `Vagrant (${t.containersAndVms})`, isoloom: "isoloom run hybrid", run: "cd .isoloom/hybrid && vagrant up" };
+      return main("Docker", null, "docker compose -f docker/compose.yml up -d --build --wait");
+    case "hosted":
+      return main(t.hosted, null, "");
+    case "kubernetes":
+      return main("Kubernetes", null, "kubectl kustomize --load-restrictor LoadRestrictionsNone kubernetes | kubectl apply -f -");
     case "vagrant":
-      return { name: `Vagrant (${t.oneVmPerMachine})`, isoloom: "isoloom run vagrant", run: "cd .isoloom/vagrant && vagrant up" };
+      return main("Vagrant", null, "cd vagrant && vagrant up");
+    case "proxmox":
+      return main("Proxmox", null, terraform);
+    case "esxi":
+      return main("ESXi", null, terraform);
+    case "cloud-vm":
+      return main(cloudName(cloud), null, terraform);
+    case "external":
+      return main(t.external, null, "ansible-playbook -i external/inventory.ini external/site.yml");
+    // Docker on one VM: the other ways.
+    case "cloud-docker":
+      return { name: cloudName(cloud), isoloom: null, run: terraform, other: true };
     case "docker-vm":
       return cloud === "proxmox"
-        ? { name: `Proxmox (${t.dockerOnOneVm})`, isoloom: null, run: terraform }
-        : { name: `Vagrant (${t.dockerOnOneVm})`, isoloom: "isoloom run docker-vm", run: "cd .isoloom/docker-vm && vagrant up" };
-    case "proxmox":
-      return { name: `Proxmox (${t.oneVmPerMachine})`, isoloom: "isoloom run proxmox", run: terraform };
-    case "kubernetes":
-      return { name: "Kubernetes", isoloom: "isoloom run kubernetes", run: "kubectl kustomize --load-restrictor LoadRestrictionsNone .isoloom/kubernetes | kubectl apply -f -" };
-    case "cloud-docker":
-    case "cloud-vm":
-      return cloudTarget(target, cloud, terraform, t);
+        ? { name: "Proxmox", isoloom: null, run: terraform, other: true }
+        : { name: "Vagrant", isoloom: null, run: "cd docker-vm && vagrant up", other: true };
     default:
-      return { name: dir, isoloom: null, run: "" };
+      return main(dir, null, "");
   }
 }
 
@@ -73,12 +88,22 @@ function folderOf(path: string): string {
   return deeper ? `${parts[0]}/${parts[1]}` : parts[0];
 }
 
-/** Generated files grouped by where they run: `.isoloom/<target>[/<cloud>]/…`. */
+/** Where a target is listed: the main ways in their order (an unknown one after them), then the other ways. */
+function rank(t: Target): number {
+  const target = t.dir.split("/")[0];
+  if (t.other) return ORDER.length + 1 + OTHER_ORDER.indexOf(target);
+  const at = ORDER.indexOf(target);
+  return at === -1 ? ORDER.length : at;
+}
+
+/** Generated files grouped by where they run (`.isoloom/<target>[/<cloud>]/…`), the main ways first. */
 export function groupByTarget(files: GeneratedFile[], t: TargetText): Target[] {
   const groups = new Map<string, GeneratedFile[]>();
   for (const f of files) {
     const dir = folderOf(f.path);
+    if (NOT_LISTED.has(dir)) continue;
     groups.set(dir, [...(groups.get(dir) ?? []), f]);
   }
-  return [...groups.entries()].map(([dir, fs]) => ({ dir, files: fs, ...describe(dir, t) }));
+  const targets = [...groups.entries()].map(([dir, fs]) => ({ dir, files: fs, ...describe(dir, t) }));
+  return targets.map((g, i) => ({ g, i })).sort((a, b) => rank(a.g) - rank(b.g) || a.i - b.i).map(({ g }) => g);
 }

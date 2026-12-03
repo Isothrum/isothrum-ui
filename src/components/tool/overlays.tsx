@@ -29,7 +29,7 @@ function WelcomeHints() {
 }
 
 /** The empty canvas: who we are, where to start, and handwritten pointers to the controls. */
-function Welcome({ onExample, lang }: Readonly<{ onExample: () => void; lang: string }>) {
+function Welcome({ onExample, lang, desktop }: Readonly<{ onExample: () => void; lang: string; desktop: boolean }>) {
   const t = useText().welcome;
   const LogoMark = useBrandMark();
   return (
@@ -45,9 +45,12 @@ function Welcome({ onExample, lang }: Readonly<{ onExample: () => void; lang: st
             <Button onClick={onExample}>
               <LayoutTemplate data-icon="inline-start" /> {t.example}
             </Button>
-            <a href={`/${lang}/about`} className={buttonVariants({ variant: "outline" })}>
-              {t.how}
-            </a>
+            {/* The desktop app has no website pages to link to. */}
+            {!desktop && (
+              <a href={`/${lang}/about`} className={buttonVariants({ variant: "outline" })}>
+                {t.how}
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -88,7 +91,7 @@ export function Overlays({ e }: Readonly<{ e: EditorModel }>) {
   return (
     <>
       {/* The empty canvas welcomes, as Excalidraw does. Hidden while a device is picked, so the whole canvas is free to click. */}
-      {e.empty && !e.tools.activeTool && <Welcome onExample={() => { e.actions.loadExample(); }} lang={e.lang} />}
+      {e.empty && !e.tools.activeTool && <Welcome onExample={() => { e.actions.loadExample(); }} lang={e.lang} desktop={!!e.invoke} />}
       {update && <UpdateBanner e={e} version={update} />}
       {e.toast && (
         <p role="status" className="absolute bottom-4 left-1/2 z-30 w-max max-w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 rounded-lg border bg-popover px-3 py-2 text-sm shadow-sm">

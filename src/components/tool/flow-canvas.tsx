@@ -40,7 +40,10 @@ function runningLabMenus(e: EditorModel) {
   const running = desk.state.run === "running";
   return {
     onNodeDoubleClick: (_: MouseEvent, node: LabNode) => {
-      if (invoke && running && isMachine(node)) void desk.actions.machineConsole(node.data.name);
+      if (!invoke || !running || !isMachine(node)) return;
+      // A machine stopped in the running lab has no console to open: say so, as its menu's greyed Console does.
+      if (desk.live.machineStates[node.data.name] === "running") void desk.actions.machineConsole(node.data.name);
+      else e.setToast(e.t.machineRun.notRunning(node.data.name));
     },
     onNodeContextMenu: (ev: MouseEvent, node: LabNode) => {
       if (!invoke) return;

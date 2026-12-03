@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react";
 import type { DragEvent, MouseEvent } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { LAN_TOOL } from "@/lib/tool/blocks";
+import { HUB_TOOL } from "@/lib/tool/blocks";
 import { PRESETS } from "@/lib/tool/presets";
 import { machine } from "@/test/builders";
 import { startWith } from "@/test/hooks";
@@ -35,16 +35,16 @@ const drop = (x: number, y: number, { files = [], preset = "" }: { files?: File[
   ({ clientX: x, clientY: y, preventDefault: vi.fn(), dataTransfer: { files, getData: (type: string) => (type === PRESET_MIME ? preset : "") } }) as unknown as DragEvent;
 
 describe("usePlacement", () => {
-  test("a click with the LAN tool draws a LAN there, selected, under the machines, and puts the tool down", () => {
+  test("a click with the hub tool places a hub there, selected, and puts the tool down", () => {
     const { hook, closeMenus } = placement();
     act(() => {
-      hook.result.current.tools.pick(LAN_TOOL);
+      hook.result.current.tools.pick(HUB_TOOL);
     });
     act(() => {
       hook.result.current.placing.onPaneClick(click(500, 400));
     });
-    const [first] = hook.result.current.lab.nodes;
-    expect(first).toMatchObject({ type: "lan", selected: true });
+    const placed = hook.result.current.lab.nodes.at(-1);
+    expect(placed).toMatchObject({ type: "switch", selected: true, data: { name: "lan1", hub: { cidr: "10.10.1.0/24", internet: true } } });
     expect(hook.result.current.tools.activeTool).toBeNull();
     expect(closeMenus).toHaveBeenCalled();
   });

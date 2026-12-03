@@ -93,14 +93,14 @@ export function useEditor(lang: string, accounts: boolean, canvasRef: RefObject<
   const cabling = useCabling(lab, index);
   const devices = useDevices(tools, setToast, t);
   useToolKeys(tools);
-  const actions = useLabActions(lab, fitWhenDrawn, setToast, t);
+  const actions = useLabActions(lab, fitWhenDrawn, setToast, t, engine);
   const machines = lab.nodes.filter(isMachine);
-  const hasVms = runsOnVms(machines.some((n) => n.data.kind === "vm"), plan);
+  const hasVms = runsOnVms(machines.some((n) => n.data.kind === "vm"));
   const run = useLabRun({ ...desk, state: desk.state, lab: { labName: lab.labName, topology, plan, engine, hasVms }, t });
   const { invoke, run: runState } = desk.state;
   const { live, links } = desk.live;
   const liveView = useMemo(() => (runState === "running" && live ? liveViewOf(live, links, lab.nodes, lab.edges) : null), [runState, live, links, lab.nodes, lab.edges]);
-  const placement = usePlacement({ lab, lans: index.lans, tools, presets: devices.presets, canvasRef, screenToFlowPosition: flow.screenToFlowPosition, closeMenus: desk.menus.closeMenus, importGns3: (f) => void actions.importGns3(f) });
+  const placement = usePlacement({ lab, lans: index.lans, tools, presets: devices.presets, canvasRef, screenToFlowPosition: flow.screenToFlowPosition, closeMenus: desk.menus.closeMenus, importGns3: (f) => void actions.importGns3(f), importCompose: (d) => void actions.importCompose(d) });
   const downloads = useDownloads(engine, plan, topology, lab.labName);
   const tool = toolLabel(tools.activeTool, devices.presets, t);
   const issues = labIssues(lab.nodes, plan, t.issues);

@@ -1,11 +1,11 @@
 import type { Connection } from "@xyflow/react";
 import { sideOnLan } from "./geometry";
-import { isAppliance, isLan, isMachine, isRealRouter, isSwitch, routerPort, uid, type CableEdge, type LabNode, type LanNode, type MachineNode } from "./model";
+import { isAppliance, isHub, isLan, isMachine, isRouter, isSwitch, routerPort, uid, type CableEdge, type LabNode, type LanNode, type MachineNode } from "./model";
 import { accessVlan, switchPortLabel, vlanName } from "./vlans";
 
 /** Cables: where they plug in, what their ends are called, and which network each one is. */
 
-/** The handle a cable uses on a machine: an appliance's single port, or a machine's top/bottom. */
+/** The handle a cable uses on a machine: a firewall's single port, or a machine's top/bottom. */
 function machineHandle(m: MachineNode, old: string | null | undefined): string {
   if (isAppliance(m)) return "port";
   return old === "bottom" ? "bottom" : "top";
@@ -13,7 +13,7 @@ function machineHandle(m: MachineNode, old: string | null | undefined): string {
 
 const isPort = (h: string | null | undefined): h is string => !!h && /^eth\d+$/.test(h);
 
-/** The ports each real router's cables already plug into. */
+/** The ports each router's cables already plug into. */
 function takenPorts(edges: CableEdge[], byId: Map<string, LabNode>): Map<string, Set<string>> {
   const taken = new Map<string, Set<string>>();
   for (const e of edges) {
@@ -22,19 +22,20 @@ function takenPorts(edges: CableEdge[], byId: Map<string, LabNode>): Map<string,
       [e.target, e.targetHandle],
     ] as const) {
       const n = byId.get(id);
-      if (n && isRealRouter(n) && isPort(h)) taken.set(id, (taken.get(id) ?? new Set()).add(h));
+      if (n && isRouter(n) && isPort(h)) taken.set(id, (taken.get(id) ?? new Set()).add(h));
     }
   }
   return taken;
 }
 
 /**
- * Cables saved with the old handles (one on each side of every machine) move onto the current
- * ones: an appliance's single port, the top or bottom of other machines. LAN handles stay.
+ * Cables saved with the old handles (one on each side of every machine, a router's single
+ * `port`) move onto the current ones: a router's free ports, a firewall's single port, the top
+ * or bottom of other machines. LAN handles stay.
  */
 export function migrateEdges(edges: CableEdge[], nodes: LabNode[]): CableEdge[] {
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  // A real router's cables plug into its ports: one that isn't on a port yet takes a free one.
+  // A router's cables plug into its ports: one that isn't on a port yet takes a free one.
   const taken = takenPorts(edges, byId);
   const freePort = (id: string) => {
     const used = taken.get(id) ?? new Set<string>();
@@ -49,7 +50,7 @@ export function migrateEdges(edges: CableEdge[], nodes: LabNode[]): CableEdge[] 
   };
   const fix = (id: string, h: string | null | undefined) => {
     const n = byId.get(id);
-    if (n && isRealRouter(n)) return isPort(h) ? h : freePort(id);
+    if (n && isRouter(n)) return isPort(h) ? h : freePort(id);
     return n && isMachine(n) ? machineHandle(n, h) : h;
   };
   return edges.map((e) => ({ ...e, sourceHandle: fix(e.source, e.sourceHandle), targetHandle: fix(e.target, e.targetHandle) }));
@@ -85,6 +86,7 @@ function switchNetwork(edge: CableEdge, byId: Map<string, LabNode>): string | nu
     [byId.get(edge.target), edge.targetHandle],
   ] as const) {
     if (!sw || !isSwitch(sw)) continue;
+    if (isHub(sw)) return sw.data.name || null;
     const vlan = accessVlan(sw, handle);
     return vlan !== null ? vlanName(vlan) : null;
   }
@@ -120,11 +122,14 @@ export function machineEnds(edge: CableEdge, nodes: LabNode[]): string[] {
 /** What a cable's ends can plug into, by node id. */
 export interface LabIndex {
   lanIds: Set<string>;
+  /** Switches and hubs: what has numbered ports. */
   switchIds: Set<string>;
+  /** The hubs among them. */
+  hubIds?: Set<string>;
   routerIds: Set<string>;
 }
 
-/** Whether a cable end on `node` takes a port: a switch's or a real router's. */
+/** Whether a cable end on `node` takes a port: a switch's, a hub's or a router's. */
 const ported = (index: LabIndex, node: string) => index.switchIds.has(node) || index.routerIds.has(node);
 
 /** Whether a switch or router port already has a cable (other than `ignore`, the one moving). */
@@ -144,18 +149,20 @@ interface Ends {
 }
 
 /**
- * Machine to machine, LAN or port. Never LAN to LAN or switch to LAN, and a switch or router
- * port takes one cable, as on real gear. `ignore`: the cable being moved, whose ends don't count.
+ * Machine to machine, LAN or port. Never LAN to LAN or switch to LAN, never a hub to a switch
+ * or another hub (each hub is one network of its own), and a switch, hub or router port takes
+ * one cable, as on real gear. `ignore`: the cable being moved, whose ends don't count.
  */
 export function canConnect(c: Ends, index: LabIndex, edges: CableEdge[], ignore?: string): boolean {
   if (c.source === c.target) return false;
   const area = (id: string) => index.lanIds.has(id) || index.switchIds.has(id);
-  const bothSwitches = index.switchIds.has(c.source) && index.switchIds.has(c.target);
+  const hub = (id: string) => !!index.hubIds?.has(id);
+  const bothSwitches = index.switchIds.has(c.source) && index.switchIds.has(c.target) && !hub(c.source) && !hub(c.target);
   if (area(c.source) && area(c.target) && !bothSwitches) return false;
   return !portTaken(index, edges, ignore, c.source, c.sourceHandle) && !portTaken(index, edges, ignore, c.target, c.targetHandle);
 }
 
-/** An appliance on a LAN's edge already uses eth0 there. */
+/** A firewall on a LAN's edge already uses eth0 there. */
 export function onLanEdge(id: string, nodes: LabNode[], lans: LanNode[]): boolean {
   const n = nodes.find((x) => x.id === id);
   return !!n && isAppliance(n) && sideOnLan(n, lans) !== null;

@@ -81,7 +81,7 @@ export function ContainerFields({ m, onChange }: Readonly<{ m: MachineData; onCh
   );
 }
 
-/** A VM: its OS and its provisioning steps. */
+/** A VM: its OS. (Its provisioning steps stay in the lab's data; their field is gone until it is rethought.) */
 export function VmFields({ m, onChange }: Readonly<{ m: MachineData; onChange: Change }>) {
   const t = useText().inspector;
   return (
@@ -95,15 +95,6 @@ export function VmFields({ m, onChange }: Readonly<{ m: MachineData; onChange: C
             </option>
           ))}
         </select>
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted-foreground">{t.provision}</span>
-        <textarea
-          className={`min-h-16 ${area}`}
-          placeholder={m.os.startsWith("windows") ? `provision/${m.name}.ps1` : `provision/${m.name}.sh`}
-          value={m.provision}
-          onChange={(e) => { onChange({ provision: e.target.value }); }}
-        />
       </label>
     </>
   );

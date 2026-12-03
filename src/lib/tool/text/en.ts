@@ -6,13 +6,13 @@
  */
 export const en = {
   toolbar: {
-    blocks: { switch: "Switch", router: "Router", firewall: "Firewall", container: "Container", vm: "Virtual machine", mine: "My devices" },
+    blocks: { hub: "Hub", switch: "Switch", router: "Router", firewall: "Firewall", machine: "Machine", container: "Containers", vm: "Virtual machines", mine: "My devices" },
     kindsOf: (block: string) => `Kinds of ${block.toLowerCase()}`,
     devices: "Devices",
     hand: "Hand: move the canvas",
     select: "Selection: select, move, delete",
-    lan: "LAN",
-    lanTitle: "LAN / VLAN: an area; machines inside it get an address on it",
+    hub: "Hub",
+    hubTitle: "Hub: one network; cable machines to its ports",
     switch: "Switch",
     switchTitle: "Switch: ports in VLANs, and a trunk",
     note: "Note",
@@ -26,7 +26,7 @@ export const en = {
   },
   /** The line under the toolbar. */
   hints: {
-    lan: "Click on the canvas to place a LAN; machines inside it get an address on it. Double-click its name or range to edit it.",
+    hub: "Click on the canvas to place a hub: one network. Cable machines to its ports; double-click its name or range to edit it.",
     note: "Click on the canvas to place a note, then double-click it to write. Notes stay in the editor, not in isoloom.yml.",
     place: (device: string) => `Click on the canvas to place a ${device.toLowerCase()}. Esc to cancel.`,
     hand: "Drag to move the canvas. Press V to select again.",
@@ -35,7 +35,7 @@ export const en = {
   },
   /** The built-in devices of the toolbar, by preset id. Without a hint, the hint is what the device runs (its OS or image). */
   devices: {
-    router: { label: "Router", hint: "automatic: its networks reach each other" },
+    router: { label: "Router", hint: "its networks reach each other; cable a port to each" },
     "router-frr": { label: "Router (FRR)", hint: "FRRouting container you configure" },
     firewall: { label: "Firewall", hint: "nftables on Alpine" },
     container: { label: "Linux container" },
@@ -59,6 +59,8 @@ export const en = {
     valid: "Valid",
   },
   run: {
+    apply: "Apply changes",
+    applyTitle: "The drawing changed since the lab started: restart the lab to apply it",
     autoStart: "Start this lab when the app opens",
     autoStartNote: "On this computer, when the app opens on this lab and it isn't running already.",
     statusTitle: (up: number, total: number) => `${String(up)} of ${String(total)} machines up`,
@@ -74,6 +76,7 @@ export const en = {
     runTitle: "Run the lab on this machine (Docker)",
     startingLog: "Starting the lab with docker compose…",
     window: "Run on this machine",
+    details: "Lab status and log",
     running: "The lab is running. Select a LAN or a cable to capture its traffic.",
     stopped: "The lab is stopped.",
     noDocker:
@@ -115,10 +118,19 @@ export const en = {
       `Opened “${lab}” from GNS3: ${String(machines)} machine${machines === 1 ? "" : "s"}, ${String(lans)} LAN${lans === 1 ? "" : "s"}.`,
     undoBringsBack: "Undo brings back your lab.",
     gns3Unreadable: "This GNS3 project couldn't be read.",
+    composeOpened: (lab: string, machines: number, lans: number) =>
+      `Drew “${lab}” from its Compose file: ${String(machines)} container${machines === 1 ? "" : "s"}, ${String(lans)} LAN${lans === 1 ? "" : "s"}.`,
+    composeNotes: (notes: number) => `${String(notes)} thing${notes === 1 ? "" : "s"} the file said that the drawing doesn't carry.`,
+    composeUnreadable: "This Compose file couldn't be read.",
+    composeNone: "No Compose file here: drop a compose.yaml (or docker-compose.yml), or the folder that holds one.",
   },
   windows: {
     machine: "Machine",
     lan: (lan: string) => `LAN ${lan}`,
+    hub: (lan: string) => `Network ${lan}`,
+    hubName: "Network name",
+    hubInternet: "Reaches the internet",
+    hubNote: "Every machine cabled to one of its ports is on this network.",
     cable: (a: string, b: string) => `Cable ${a} ↔ ${b}`,
     portOn: (machine: string) => `Port on ${machine}`,
     cableNote: "Each cable is its own small network (a /29); the two ends get its first two addresses.",
@@ -152,10 +164,14 @@ export const en = {
   },
   menu: {
     menu: "Menu",
-    example: "Load the example lab",
-    vlanExample: "Load the VLAN example",
-    gns3: "Open a GNS3 project…",
-    gns3File: "GNS3 project",
+    compose: "Draw a Compose file…",
+    examples: "Examples",
+    /** The examples by level (see `EXAMPLES`): "Level 1 — One container"… */
+    level: (n: number, title: string) => `Level ${String(n)} — ${title}`,
+    levels: { container: "One container", webDb: "A web server and its database", twoLans: "Two LANs and a router", vlans: "VLANs on a switch", vms: "Two VMs on a LAN", vmLans: "VMs on two LANs" },
+    /** What each level shows, in a line, and what its machines are. */
+    levelHints: { container: "A web server, alone. Press Run.", webDb: "Two machines that reach each other.", twoLans: "Traffic crosses from one network to another.", vlans: "One switch, two separate networks.", vms: "The same idea, with full virtual machines.", vmLans: "An office and its servers, on VMs." },
+    levelRuns: { container: "Containers", vm: "VMs" },
     share: "Copy a share link",
     fit: "Fit to screen",
     clear: "Clear the canvas",
@@ -207,6 +223,7 @@ export const en = {
     hosts: (n: number) => (n === 1 ? "1 host" : `${String(n)} hosts`),
     roles: { router: "Router", firewall: "Firewall", workstation: "Workstation", server: "Server", desktop: "Desktop", host: "Host" },
     switchModel: (ports: number) => `Switch · ${String(ports)} ports`,
+    hubModel: (ports: number) => `Hub · ${String(ports)} ports`,
     live: {
       up: "Running",
       starting: "Starting",
@@ -281,10 +298,10 @@ export const en = {
     specIntro: "The lab as one readable file, to keep in Git or edit by hand.",
     showSpec: "Show the file",
     hideSpec: "Hide the file",
-    /** Target names: "Vagrant (containers and VMs)", "AWS (one VM per machine)"… */
-    containersAndVms: "containers and VMs",
-    dockerOnOneVm: "Docker on one VM",
-    oneVmPerMachine: "one VM per machine",
+    /** The names of the ways to run that aren't a product's name. */
+    targets: { hosted: "Hosting service", external: "Existing machines" },
+    otherWays: "Other ways to run",
+    otherWaysIntro: "Docker on one VM: all the lab's containers in a single VM.",
   },
   /** What the canvas checks before the engine runs. */
   issues: {
@@ -338,6 +355,7 @@ export const en = {
     },
   },
   machineRun: {
+    notRunning: (name: string) => `${name} isn't running: right-click it and start it for its console.`,
     display: "Screen (VNC)",
     displayTitle: "The machine's screen: its VNC server, or the VM's display",
     displayOpened: (what: string) => `Opened ${what}`,

@@ -2,13 +2,13 @@ import type { EditorText } from "./en";
 
 export const de: EditorText = {
   toolbar: {
-    blocks: { switch: "Switch", router: "Router", firewall: "Firewall", container: "Container", vm: "Virtuelle Maschine", mine: "Meine Geräte" },
+    blocks: { hub: "Hub", switch: "Switch", router: "Router", firewall: "Firewall", machine: "Maschine", container: "Container", vm: "Virtuelle Maschinen", mine: "Meine Geräte" },
     kindsOf: (block) => `Arten: ${block}`,
     devices: "Geräte",
     hand: "Hand: Arbeitsfläche verschieben",
     select: "Auswahl: auswählen, verschieben, löschen",
-    lan: "LAN",
-    lanTitle: "LAN / VLAN: ein Bereich; Maschinen darin erhalten dort eine Adresse",
+    hub: "Hub",
+    hubTitle: "Hub: ein Netz; Maschinen an seine Ports kabeln",
     switch: "Switch",
     switchTitle: "Switch: Ports in VLANs und ein Trunk",
     note: "Notiz",
@@ -21,7 +21,7 @@ export const de: EditorText = {
     redoTitle: "Wiederholen · Strg/⌘ Umschalt Z",
   },
   hints: {
-    lan: "Auf die Arbeitsfläche klicken, um ein LAN zu platzieren; Maschinen darin erhalten dort eine Adresse. Name oder Bereich doppelklicken, um sie zu bearbeiten.",
+    hub: "Auf die Arbeitsfläche klicken, um einen Hub zu platzieren: ein Netz. Maschinen an seine Ports kabeln; Name oder Bereich doppelklicken, um sie zu bearbeiten.",
     note: "Auf die Arbeitsfläche klicken, um eine Notiz zu platzieren, dann doppelklicken, um zu schreiben. Notizen bleiben im Editor, nicht in der isoloom.yml.",
     place: (device) => `${device}: zum Platzieren auf die Arbeitsfläche klicken. Esc zum Abbrechen.`,
     hand: "Ziehen, um die Arbeitsfläche zu verschieben. V drücken, um wieder auszuwählen.",
@@ -29,7 +29,7 @@ export const de: EditorText = {
     select: "Auf der Arbeitsfläche ziehen, um mehrere Maschinen auszuwählen: Entf oder Strg/⌘ C, V, D. Leertaste halten, um die Arbeitsfläche zu verschieben.",
   },
   devices: {
-    router: { label: "Router", hint: "automatisch: seine Netze erreichen einander" },
+    router: { label: "Router", hint: "seine Netze erreichen einander; je einen Port verkabeln" },
     "router-frr": { label: "Router (FRR)", hint: "FRRouting-Container zum Selbstkonfigurieren" },
     firewall: { label: "Firewall", hint: "nftables auf Alpine" },
     container: { label: "Linux-Container" },
@@ -52,6 +52,8 @@ export const de: EditorText = {
     valid: "Gültig",
   },
   run: {
+    apply: "Änderungen anwenden",
+    applyTitle: "Die Zeichnung hat sich seit dem Start geändert: Lab neu starten, um sie anzuwenden",
     autoStart: "Dieses Lab beim Öffnen der App starten",
     autoStartNote: "Auf diesem Computer, wenn die App mit diesem Lab öffnet und es nicht schon läuft.",
     statusTitle: (up, total) => `${String(up)} von ${String(total)} Maschinen laufen`,
@@ -67,6 +69,7 @@ export const de: EditorText = {
     runTitle: "Das Lab auf diesem Rechner starten (Docker)",
     startingLog: "Lab wird mit docker compose gestartet…",
     window: "Auf diesem Rechner ausführen",
+    details: "Lab-Status und Protokoll",
     running: "Das Lab läuft. Ein LAN oder ein Kabel auswählen, um seinen Verkehr mitzuschneiden.",
     stopped: "Das Lab ist gestoppt.",
     noDocker:
@@ -108,10 +111,19 @@ export const de: EditorText = {
       `„${lab}“ aus GNS3 geöffnet: ${String(machines)} ${machines === 1 ? "Maschine" : "Maschinen"}, ${String(lans)} ${lans === 1 ? "LAN" : "LANs"}.`,
     undoBringsBack: "Rückgängig holt das vorherige Lab zurück.",
     gns3Unreadable: "Dieses GNS3-Projekt konnte nicht gelesen werden.",
+    composeOpened: (lab, machines, lans) =>
+      `„${lab}“ aus der Compose-Datei gezeichnet: ${String(machines)} Container, ${String(lans)} ${lans === 1 ? "LAN" : "LANs"}.`,
+    composeNotes: (notes) => `${String(notes)} Angabe${notes === 1 ? "" : "n"} der Datei, die die Zeichnung nicht trägt.`,
+    composeUnreadable: "Diese Compose-Datei konnte nicht gelesen werden.",
+    composeNone: "Keine Compose-Datei hier: eine compose.yaml (oder docker-compose.yml) ablegen, oder den Ordner, der eine enthält.",
   },
   windows: {
     machine: "Maschine",
     lan: (lan) => `LAN ${lan}`,
+    hub: (lan) => `Netz ${lan}`,
+    hubName: "Netzname",
+    hubInternet: "Erreicht das Internet",
+    hubNote: "Jede Maschine, die an einem seiner Ports hängt, ist in diesem Netz.",
     cable: (a, b) => `Kabel ${a} ↔ ${b}`,
     portOn: (machine) => `Port an ${machine}`,
     cableNote: "Jedes Kabel ist ein eigenes kleines Netz (ein /29); die beiden Enden erhalten seine ersten zwei Adressen.",
@@ -145,10 +157,13 @@ export const de: EditorText = {
   },
   menu: {
     menu: "Menü",
-    example: "Beispiel-Lab laden",
-    vlanExample: "VLAN-Beispiel laden",
-    gns3: "GNS3-Projekt öffnen…",
-    gns3File: "GNS3-Projekt",
+    compose: "Compose-Datei zeichnen…",
+    examples: "Beispiele",
+    level: (n: number, title: string) => `Stufe ${String(n)} — ${title}`,
+    levels: { container: "Ein Container", webDb: "Ein Webserver und seine Datenbank", twoLans: "Zwei LANs und ein Router", vlans: "VLANs an einem Switch", vms: "Zwei VMs in einem LAN", vmLans: "VMs in zwei LANs" },
+    /** What each level shows, in a line, and what its machines are. */
+    levelHints: { container: "Ein Webserver, allein. Auf Starten drücken.", webDb: "Zwei Maschinen, die einander erreichen.", twoLans: "Verkehr geht von einem Netz ins andere.", vlans: "Ein Switch, zwei getrennte Netze.", vms: "Dieselbe Idee, mit ganzen virtuellen Maschinen.", vmLans: "Ein Büro und seine Server, als VMs." },
+    levelRuns: { container: "Container", vm: "VMs" },
     share: "Freigabelink kopieren",
     fit: "An Bildschirm anpassen",
     clear: "Arbeitsfläche leeren",
@@ -199,6 +214,7 @@ export const de: EditorText = {
     hosts: (n) => (n === 1 ? "1 Host" : `${String(n)} Hosts`),
     roles: { router: "Router", firewall: "Firewall", workstation: "Arbeitsplatz", server: "Server", desktop: "Desktop", host: "Host" },
     switchModel: (ports) => `Switch · ${String(ports)} Ports`,
+    hubModel: (ports) => `Hub · ${String(ports)} Ports`,
     live: {
       up: "Läuft",
       starting: "Startet",
@@ -272,9 +288,9 @@ export const de: EditorText = {
     specIntro: "Das Lab als eine lesbare Datei, zum Ablegen in Git oder zum Bearbeiten von Hand.",
     showSpec: "Datei anzeigen",
     hideSpec: "Datei ausblenden",
-    containersAndVms: "Container und VMs",
-    dockerOnOneVm: "Docker auf einer VM",
-    oneVmPerMachine: "eine VM pro Maschine",
+    targets: { hosted: "Hosting-Dienst", external: "Vorhandene Maschinen" },
+    otherWays: "Weitere Möglichkeiten",
+    otherWaysIntro: "Docker auf einer VM: alle Container des Labs in einer einzigen VM.",
   },
   issues: {
     vlanBlocks: (vlan, block, other, sw) => `${vlan} ist ${block} auf einem Switch und ${other} auf ${sw}.`,
@@ -327,6 +343,7 @@ export const de: EditorText = {
     },
   },
   machineRun: {
+    notRunning: (name: string) => `${name} läuft nicht: Rechtsklick und Starten, um die Konsole zu öffnen.`,
     display: "Bildschirm (VNC)",
     displayTitle: "Der Bildschirm der Maschine: ihr VNC-Server oder die Anzeige der VM",
     displayOpened: (what) => `Geöffnet: ${what}`,

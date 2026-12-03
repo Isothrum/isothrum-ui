@@ -1,10 +1,10 @@
 import { networkOfCable } from "./cables";
-import { lanUnder } from "./geometry";
-import { applianceInterface, isRealRouter, isSwitch, routerPort, type CableEdge, type LabNode, type LanNode, type MachineNode } from "./model";
+import { lansAround } from "./geometry";
+import { applianceInterface, isHub, isRouter, isSwitch, routerPort, type CableEdge, type LabNode, type LanNode, type MachineNode } from "./model";
 import { isTrunkPort, switchLans, trunkInterface, trunkStripes, vlanColor, vlanName, vlanOf } from "./vlans";
 
 /**
- * A real router's interfaces: each port's color (striped when it is a trunk), and the list of
+ * A router's interfaces: each port's color (striped when it is a trunk), and the list of
  * interfaces with the network and address on each; a trunk port has one sub-interface per VLAN
  * (eth0.10, eth0.20), as router-on-a-stick.
  */
@@ -36,13 +36,13 @@ function portsOf(w: Wiring, r: MachineNode, ips: [string, string][]): RouterPort
   // management), which is the order of its addresses.
   const kind = r.data.appliance;
   if (kind) view.interfaces = ips.map(([net, ip], k) => ({ name: applianceInterface(kind, k + 1), network: net, ip, color: w.colorOf(net) }));
-  // On a LAN's edge, the LAN is on the first port no cable uses.
-  const under = lanUnder(r, w.lans);
-  if (under) {
+  // On a LAN area's edge or in it (a lab drawn with areas), that LAN is on the first port no cable uses.
+  for (const lan of lansAround(r, w.nodes)) {
+    if (view.interfaces.some((f) => f.network === lan.data.name)) continue;
     let i = 0;
     while (view.colors[routerPort(i)] && i < 63) i++;
-    add(routerPort(i), under.lan.data.name);
-    view.colors[routerPort(i)] = w.colorOf(under.lan.data.name);
+    add(routerPort(i), lan.data.name);
+    view.colors[routerPort(i)] = w.colorOf(lan.data.name);
   }
   view.interfaces.sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
   return view;
@@ -75,16 +75,16 @@ function cabledPort(w: Wiring, r: MachineNode, e: CableEdge, view: RouterPorts, 
 }
 
 /**
- * Each real router's interfaces, by node id: the network on each port, its address there, and a
- * color. On a LAN's edge, the LAN is on eth0 (or the first port no cable uses).
+ * Each router's interfaces, by node id: the network on each port, its address there, and a
+ * color. On a LAN area's edge, the LAN is on eth0 (or the first port no cable uses).
  */
 export function routerPortsOf(nodes: LabNode[], edges: CableEdge[], lans: LanNode[], addresses: Addresses): Record<string, RouterPorts> {
-  const lanNames = new Set(lans.map((l) => l.data.name));
+  const lanNames = new Set([...lans.map((l) => l.data.name), ...nodes.filter(isHub).map((h) => h.data.name)]);
   const colorOf = (net: string) => {
     const v = vlanOf(net);
     if (v !== null) return vlanColor(v);
     return lanNames.has(net) ? "#74c0fc" : "#adb5bd";
   };
   const w: Wiring = { nodes, edges, lans, colorOf, lanOfSwitch: switchLans(nodes, edges) };
-  return Object.fromEntries(nodes.filter(isRealRouter).map((r) => [r.id, portsOf(w, r, addresses[r.data.name] ?? [])]));
+  return Object.fromEntries(nodes.filter(isRouter).map((r) => [r.id, portsOf(w, r, addresses[r.data.name] ?? [])]));
 }

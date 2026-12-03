@@ -1,4 +1,4 @@
-import { isLan, isMachine, isSwitch, type LabNode } from "./model";
+import { isHub, isLan, isMachine, isSwitch, type LabNode } from "./model";
 import { readPorts } from "./ports";
 import { vlanName } from "./vlans";
 
@@ -36,8 +36,9 @@ function nameIssues(nodes: LabNode[], text: IssueText): string[] {
   const issues: string[] = [];
   for (const [what, list] of [
     ["machine", nodes.filter(isMachine)],
-    ["lan", nodes.filter(isLan)],
-    ["switch", nodes.filter(isSwitch)],
+    // A hub is a network by its name, as a LAN area is.
+    ["lan", [...nodes.filter(isLan), ...nodes.filter(isHub)]],
+    ["switch", nodes.filter(isSwitch).filter((n) => !isHub(n))],
   ] as const) {
     const seen = new Set<string>();
     for (const n of list) {

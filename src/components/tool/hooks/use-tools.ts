@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LAN_TOOL, NOTE_TOOL, SWITCH_TOOL } from "@/lib/tool/blocks";
+import { HUB_TOOL, NOTE_TOOL, SWITCH_TOOL } from "@/lib/tool/blocks";
 import { presetForKey } from "@/lib/tool/presets";
 import { inTextField } from "./use-history";
 
@@ -26,16 +26,16 @@ export function useTools() {
 
 export type Tools = ReturnType<typeof useTools>;
 
-/** The tool a key toggles: S a switch, L a LAN, T a note, 1–9 and 0 a device. */
+/** The tool a key toggles: S a switch, L a hub (a LAN), T a note, 1–9 and 0 a device. */
 function toolForKey(key: string): string | undefined {
   const lower = key.toLowerCase();
   if (lower === "s" && key.length === 1) return SWITCH_TOOL;
-  if (lower === "l" && key.length === 1) return LAN_TOOL;
+  if (lower === "l" && key.length === 1) return HUB_TOOL;
   if (lower === "t" && key.length === 1) return NOTE_TOOL;
   return presetForKey(key)?.id;
 }
 
-/** Keyboard: 1–9 and 0 pick a device, S, L, T a switch, LAN or note, V selects, H the hand, Escape puts it down. Not while typing in a field. */
+/** Keyboard: 1–9 and 0 pick a device, S, L, T a switch, hub or note, V selects, H the hand, Escape puts it down. Not while typing in a field. */
 export function useToolKeys(tools: Tools): void {
   const { setMode, setActiveTool } = tools;
   useEffect(() => {

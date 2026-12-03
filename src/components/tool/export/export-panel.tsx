@@ -60,7 +60,7 @@ function WhereItRuns({ p, opened }: Readonly<{ p: ExportPanelProps; opened: Open
           <CopyButton text={INSTALL} />
         </div>
       </div>
-      <TargetList targets={groupByTarget(p.files, t)} ready opened={opened} onDownloadTarget={p.onDownloadTarget} />
+      <TargetList targets={groupByTarget(p.files, t.targets)} ready opened={opened} onDownloadTarget={p.onDownloadTarget} />
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import type { Connection } from "@xyflow/react";
 import { describe, expect, test } from "vitest";
 import { type LabIndex, canConnect, machineEnds, migrateEdges, networkOfCable, newCable, nextPort, onLanEdge, reconnected } from "./cables";
-import { autoRouter, cable, lan, machine, realRouter, switchNode } from "@/test/builders";
+import { autoRouter, cable, firewall, lan, machine, realRouter, switchNode } from "@/test/builders";
 
 const index: LabIndex = { lanIds: new Set(["office", "dmz"]), switchIds: new Set(["sw1", "sw2"]), routerIds: new Set(["frr"]) };
 const link = (source: string, target: string, sourceHandle: string | null = null, targetHandle: string | null = null): Connection => ({ source, target, sourceHandle, targetHandle });
@@ -17,6 +17,12 @@ describe("canConnect", () => {
     expect([canConnect(link("a", "a"), index, []), canConnect(link("office", "dmz"), index, []), canConnect(link("sw1", "office"), index, [])]).toEqual([false, false, false]);
   });
 
+  test("a hub joins machines and routers, never another hub, a switch or a LAN area: it is one network", () => {
+    const withHubs: LabIndex = { ...index, switchIds: new Set(["sw1", "sw2", "h1", "h2"]), hubIds: new Set(["h1", "h2"]) };
+    expect([canConnect(link("a", "h1", null, "p1"), withHubs, []), canConnect(link("frr", "h1", "eth0", "p2"), withHubs, [])]).toEqual([true, true]);
+    expect([canConnect(link("h1", "h2"), withHubs, []), canConnect(link("sw1", "h1"), withHubs, []), canConnect(link("h1", "sw1"), withHubs, []), canConnect(link("h1", "office"), withHubs, [])]).toEqual([false, false, false, false]);
+  });
+
   test("a switch or router port takes one cable, unless that cable is the one moving", () => {
     const edges = [cable("c1", "a", "sw1", { targetHandle: "p1" }), cable("c2", "frr", "b", { sourceHandle: "eth0" })];
     expect(canConnect(link("x", "sw1", null, "p1"), index, edges)).toBe(false);
@@ -27,7 +33,7 @@ describe("canConnect", () => {
 
 test("onLanEdge is true of an appliance on a LAN's border only", () => {
   const office = lan("office");
-  const nodes = [office, autoRouter("r", { x: 340, y: 50 }), machine("web", {}, { x: 340, y: 50 })];
+  const nodes = [office, firewall("r", { x: 340, y: 50 }), machine("web", {}, { x: 340, y: 50 })];
   expect([onLanEdge("r", nodes, [office]), onLanEdge("web", nodes, [office]), onLanEdge("nope", nodes, [office])]).toEqual([true, false, false]);
 });
 
@@ -74,7 +80,7 @@ describe("reconnected", () => {
 });
 
 describe("migrateEdges", () => {
-  const nodes = [machine("web"), autoRouter("r"), realRouter("frr"), lan("office"), switchNode("sw1")];
+  const nodes = [machine("web"), firewall("fw"), autoRouter("r"), realRouter("frr"), lan("office"), switchNode("sw1")];
 
   test("moves a machine's cable onto its top, or its bottom when it was there", () => {
     const edges = migrateEdges([cable("c1", "web", "office", { sourceHandle: "left", targetHandle: "right" }), cable("c2", "office", "web", { targetHandle: "bottom" })], nodes);
@@ -84,8 +90,16 @@ describe("migrateEdges", () => {
     ]);
   });
 
-  test("moves an appliance's cable onto its single port", () => {
-    expect(migrateEdges([cable("c", "r", "office", { sourceHandle: "right" })], nodes)[0].sourceHandle).toBe("port");
+  test("moves a firewall's cable onto its single port", () => {
+    expect(migrateEdges([cable("c", "fw", "office", { sourceHandle: "right" })], nodes)[0].sourceHandle).toBe("port");
+  });
+
+  test("moves an automatic router's cables off its old single port onto its ports, one each", () => {
+    const edges = migrateEdges([cable("c1", "r", "office", { sourceHandle: "port" }), cable("c2", "web", "r", { targetHandle: "lan" })], nodes);
+    expect(edges.map((e) => [e.sourceHandle, e.targetHandle])).toEqual([
+      ["eth0", null],
+      ["top", "eth1"],
+    ]);
   });
 
   test("keeps a real router's port, and gives a cable on none the first free one", () => {

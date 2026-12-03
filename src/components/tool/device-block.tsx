@@ -1,23 +1,34 @@
 "use client";
 
 import { Check, ChevronDown, X } from "lucide-react";
-import type { Block, BlockOption } from "@/lib/tool/blocks";
+import { HUB_TOOL, type Block, type BlockOption } from "@/lib/tool/blocks";
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DeviceIcon } from "./canvas/device-icon";
 import { PRESET_MIME } from "./hooks/use-placement";
 import { useText } from "./text";
 
-/** A kind's picture: the device's, or the switch's ports. */
-function BlockIcon({ option }: Readonly<{ option: BlockOption }>) {
-  if (option.preset) return <DeviceIcon data={option.preset.data} size="sm" />;
+/** Port colors of the blocks drawn as a faceplate: the hub's (one network), the switch's (two VLANs), the router's (the accent of its node). */
+const HUB_PORTS = ["#1971c2", "#1971c2", "#1971c2", "#1971c2"];
+const SWITCH_PORTS = ["#7048e8", "#7048e8", "#2f9e44", "#2f9e44"];
+const ROUTER_PORTS = ["#d97706", "#d97706", "#d97706", "#d97706"];
+
+/** A network device as its ports on a pastel tile; `split` parts them in two pairs (a router stands between two networks). */
+function PortsIcon({ ports, pastel, split }: Readonly<{ ports: string[]; pastel: string; split?: boolean }>) {
   return (
-    <span className="flex size-8 shrink-0 items-center justify-center gap-[2px] rounded-md bg-background ring-1 ring-foreground/10" aria-hidden>
-      {["#7048e8", "#7048e8", "#2f9e44", "#2f9e44"].map((c, i) => (
-        <span key={i} className="h-3 w-1 rounded-[1px]" style={{ background: c }} />
+    <span className="flex size-8 shrink-0 items-center justify-center gap-[2px] rounded-md ring-1 ring-foreground/10" style={{ backgroundColor: pastel }} aria-hidden>
+      {ports.map((c, i) => (
+        <span key={i} className={cn("h-3 w-1 rounded-[1px]", split && i === ports.length / 2 && "ml-[3px]")} style={{ background: c }} />
       ))}
     </span>
   );
+}
+
+/** A kind's picture: the network devices as their ports (hub, switch, router), any other device as its own icon. */
+function BlockIcon({ option }: Readonly<{ option: BlockOption }>) {
+  if (option.preset?.data.icon === "router") return <PortsIcon ports={ROUTER_PORTS} pastel="var(--pastel-yellow)" split />;
+  if (option.preset) return <DeviceIcon data={option.preset.data} size="sm" />;
+  return option.tool === HUB_TOOL ? <PortsIcon ports={HUB_PORTS} pastel="var(--pastel-blue)" /> : <PortsIcon ports={SWITCH_PORTS} pastel="var(--pastel-violet)" />;
 }
 
 /** One kind in a block's list: what it is, its key, and (a saved device) a way to forget it. */
@@ -51,6 +62,17 @@ function KindItem({ o, current, onPick, onForget }: Readonly<{ o: BlockOption; c
   );
 }
 
+/** A block's kinds in their sections, in order (one section without a heading for most blocks). */
+function sections(options: BlockOption[]): [string | undefined, BlockOption[]][] {
+  const out: [string | undefined, BlockOption[]][] = [];
+  for (const o of options) {
+    const last = out.at(-1);
+    if (last && last[0] === o.section) last[1].push(o);
+    else out.push([o.section, [o]]);
+  }
+  return out;
+}
+
 /** A block's arrow: every kind it places, with what it is and its key. */
 function KindsMenu({ block, current, onPick, onForget }: Readonly<{ block: Block; current: string; onPick: (tool: string) => void; onForget: (id: string) => void }>) {
   const t = useText().toolbar;
@@ -67,8 +89,14 @@ function KindsMenu({ block, current, onPick, onForget }: Readonly<{ block: Block
         <DropdownMenuGroup>
           <DropdownMenuLabel>{block.label}</DropdownMenuLabel>
         </DropdownMenuGroup>
-        {block.options.map((o) => (
-          <KindItem key={o.tool} o={o} current={current} onPick={onPick} onForget={onForget} />
+        {/* The machine block: its containers, then its VMs, each under a heading. */}
+        {sections(block.options).map(([section, options]) => (
+          <DropdownMenuGroup key={section ?? ""}>
+            {section && <DropdownMenuLabel className="font-normal">{section}</DropdownMenuLabel>}
+            {options.map((o) => (
+              <KindItem key={o.tool} o={o} current={current} onPick={onPick} onForget={onForget} />
+            ))}
+          </DropdownMenuGroup>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

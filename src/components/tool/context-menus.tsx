@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { Monitor, Play, Plug, Radio, RotateCw, Square, SquareTerminal, Unplug, type LucideIcon } from "lucide-react";
+import { hasScreen, isMachine } from "@/lib/tool/model";
 import type { EditorModel } from "./hooks/use-editor";
 import type { LinkMenuAt, MachineMenuAt } from "./hooks/use-context-menus";
 import type { LinkAction, MachineAction } from "./hooks/use-machine-actions";
@@ -59,13 +60,13 @@ function MenuItem({ icon: Icon, label, enabled = true, onClick }: Readonly<{ ico
 const Divider = () => <div className="my-1 h-px bg-border" />;
 
 /** Desktop only: a machine's menu, on a right-click, as in GNS3. */
-function MachineMenu({ at, running, state, onClose, onConsole, onDisplay, onAction }: Readonly<{ at: MachineMenuAt; running: boolean; state: string | undefined; onClose: () => void; onConsole: () => void; onDisplay: () => void; onAction: (action: MachineAction) => void }>) {
+function MachineMenu({ at, running, state, onClose, onConsole, onDisplay, onAction }: Readonly<{ at: MachineMenuAt; running: boolean; state: string | undefined; onClose: () => void; onConsole: () => void; onDisplay?: () => void; onAction: (action: MachineAction) => void }>) {
   const t = useText().machineRun;
   const up = running && state === "running";
   return (
     <ContextMenu at={at} title={at.machine} onClose={onClose}>
       <MenuItem icon={SquareTerminal} label={t.console} enabled={up} onClick={onConsole} />
-      <MenuItem icon={Monitor} label={t.display} enabled={up} onClick={onDisplay} />
+      {onDisplay && <MenuItem icon={Monitor} label={t.display} enabled={up} onClick={onDisplay} />}
       <Divider />
       {up ? (
         <>
@@ -107,6 +108,11 @@ function LinkMenu({ at, running, capturing, suspended, onClose, onCapture, onLin
 }
 
 /** The right-click menus of the running lab (desktop app only). */
+/** Whether the machine named `name` has a screen to open. */
+function screenOf(e: EditorModel, name: string): boolean {
+  return e.lab.nodes.some((n) => isMachine(n) && n.data.name === name && hasScreen(n.data));
+}
+
 export function RunningLabMenus({ e }: Readonly<{ e: EditorModel }>) {
   const { invoke, desk } = e;
   const { machineMenu, linkMenu, setMachineMenu, setLinkMenu } = desk.menus;
@@ -122,7 +128,7 @@ export function RunningLabMenus({ e }: Readonly<{ e: EditorModel }>) {
           state={desk.live.machineStates[machineMenu.machine]}
           onClose={() => { setMachineMenu(null); }}
           onConsole={() => void desk.actions.machineConsole(machineMenu.machine)}
-          onDisplay={() => void desk.actions.machineDisplay(machineMenu.machine)}
+          onDisplay={screenOf(e, machineMenu.machine) ? () => void desk.actions.machineDisplay(machineMenu.machine) : undefined}
           onAction={(action) => void desk.actions.machineAct(machineMenu.machine, action)}
         />
       )}

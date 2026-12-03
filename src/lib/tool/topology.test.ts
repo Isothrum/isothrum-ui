@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { cable, compile, lan, machine, switchNode } from "@/test/builders";
+import { autoRouter, cable, compile, hubNode, lan, machine, switchNode } from "@/test/builders";
 import { sw1Networks } from "@/test/fixtures";
 import { toTopology } from "./topology";
 
@@ -33,6 +33,25 @@ describe("which networks a machine is on", () => {
     const nodes = [switchNode("sw1"), machine("r", {}, away), machine("free", {}, away)];
     const t = compile(nodes, [cable("c1", "r", "sw1", { targetHandle: "trunk" }), cable("c2", "free", "sw1", { targetHandle: "p5" })]);
     expect([t.nodes.r.networks, t.nodes.free.networks]).toEqual([{ vlan10: null, vlan20: null }, {}]);
+  });
+});
+
+describe("hubs", () => {
+  test("a machine cabled to any port of a hub is on the hub's network, whichever end the hub is", () => {
+    const nodes = [hubNode("office"), machine("a", {}, away), machine("b", {}, away), machine("c", {}, away)];
+    const t = compile(nodes, [cable("c1", "a", "office", { targetHandle: "p1" }), cable("c2", "office", "b", { sourceHandle: "p8" })]);
+    expect([t.nodes.a.networks, t.nodes.b.networks, t.nodes.c.networks]).toEqual([{ office: null }, { office: null }, {}]);
+  });
+
+  test("a hub is one network of the lab: its block, and whether it reaches the internet", () => {
+    const t = compile([hubNode("office", { cidr: " 10.10.5.0/24 " }), hubNode("vault", { cidr: "10.10.6.0/24", internet: false })]);
+    expect(t.networks).toMatchObject({ office: { cidr: "10.10.5.0/24", internet: true }, vault: { cidr: "10.10.6.0/24", internet: false } });
+  });
+
+  test("a router with a port cabled to each of two hubs is on both networks", () => {
+    const nodes = [hubNode("office"), hubNode("servers", { cidr: "10.10.2.0/24" }, { x: 600, y: 0 }), autoRouter("r", away)];
+    const t = compile(nodes, [cable("c1", "r", "office", { sourceHandle: "eth0", targetHandle: "p8" }), cable("c2", "r", "servers", { sourceHandle: "eth1", targetHandle: "p1" })]);
+    expect(t.nodes.r.networks).toEqual({ office: null, servers: null });
   });
 });
 

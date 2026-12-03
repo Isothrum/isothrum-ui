@@ -6,7 +6,7 @@ import { FloatingWindow } from "../floating-window";
 import type { EditorModel } from "../hooks/use-editor";
 import { ProjectsList } from "../projects-list";
 import { RunWindow, SelectionWindow, StatusWindow } from "./lab-windows";
-import { CableWindow, LanWindow, MachineWindow } from "./selected-windows";
+import { CableWindow, HubWindow, LanWindow, MachineWindow } from "./selected-windows";
 
 /** The user's projects (signed in): open one, or one of its earlier versions. */
 function ProjectsWindow({ e }: Readonly<{ e: EditorModel }>) {
@@ -62,6 +62,7 @@ export function EditorWindows({ e }: Readonly<{ e: EditorModel }>) {
     <>
       {selection.machine && <MachineWindow key={`m-${selection.machine.id}`} e={e} node={selection.machine} />}
       {selection.lan && <LanWindow key={`l-${selection.lan.id}`} e={e} lan={selection.lan} />}
+      {selection.hub && <HubWindow key={`h-${selection.hub.id}`} e={e} hub={selection.hub} />}
       {selection.edge?.data && <CableWindow key={`c-${selection.edge.id}`} e={e} edge={selection.edge} data={selection.edge.data} />}
       {e.projects.projectsOpen && <ProjectsWindow e={e} />}
       {selection.count > 1 && <SelectionWindow e={e} />}

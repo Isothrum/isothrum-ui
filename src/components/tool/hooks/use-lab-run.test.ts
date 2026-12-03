@@ -43,7 +43,7 @@ function desktopSide(plan: Plan | null = planFor()) {
 }
 
 describe("useLabRun", () => {
-  test("Run starts the lab from the engine's spec and the lab's own files, and shows the app's log", async () => {
+  test("Run starts the lab from the engine's spec and the lab's own files, and keeps the app's log for the Run window, without opening it", async () => {
     const invoke = inTheApp({ environment_up: "started" });
     const { result } = desktopSide();
     await act(async () => {
@@ -51,7 +51,7 @@ describe("useLabRun", () => {
     });
     expect(invoke).toHaveBeenCalledWith("environment_up", { name: "lab", yaml: "name: lab\n", files });
     expect(result.current.state.run).toBe("running");
-    expect(result.current.panel).toMatchObject({ runOpen: true, runLog: "started" });
+    expect(result.current.panel).toMatchObject({ runOpen: false, runLog: "started" });
   });
 
   test("a lab that fails to start is stopped, the app's error in the log", async () => {
@@ -65,7 +65,7 @@ describe("useLabRun", () => {
       await result.current.run.runLab();
     });
     expect(result.current.state.run).toBe("stopped");
-    expect(result.current.panel.runLog).toBe(String(new Error("docker is not running")));
+    expect(result.current.panel).toMatchObject({ runOpen: true, runLog: String(new Error("docker is not running")) });
   });
 
   test("Run does nothing before the engine has a spec for the lab", async () => {

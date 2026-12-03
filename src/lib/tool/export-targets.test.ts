@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { groupByTarget } from "./export-targets";
 
-const text = { containersAndVms: "containers and VMs", oneVmPerMachine: "one VM per machine", dockerOnOneVm: "Docker on one VM" };
+const text = { hosted: "Hosting service", external: "Existing machines" };
 const file = (path: string) => ({ path, contents: "" });
 const target = (dir: string) => groupByTarget([file(`.isoloom/${dir}/main.tf`)], text)[0];
 
@@ -14,34 +14,46 @@ describe("groupByTarget", () => {
     ]);
   });
 
-  test("names Docker Compose, with the command that starts it and the tool's own", () => {
-    expect(target("docker")).toMatchObject({ name: "Docker Compose", isoloom: "isoloom run docker", run: "docker compose -f .isoloom/docker/compose.yml up -d" });
+  test("names each way by its provider, shortly, with no words in parentheses", () => {
+    const dirs = ["docker", "hosted", "kubernetes", "vagrant", "proxmox", "esxi", "cloud-vm/aws", "cloud-vm/gcp", "external"];
+    expect(dirs.map((d) => target(d).name)).toEqual(["Docker", "Hosting service", "Kubernetes", "Vagrant", "Proxmox", "ESXi", "AWS", "Google Cloud", "Existing machines"]);
   });
 
-  test("names the Vagrant outputs by what they run", () => {
-    expect([target("vagrant").name, target("hybrid").name, target("docker-vm").name]).toEqual([
-      "Vagrant (one VM per machine)",
-      "Vagrant (containers and VMs)",
-      "Vagrant (Docker on one VM)",
-    ]);
+  test("names Docker, with the command that starts it and the tool's own", () => {
+    expect(target("docker")).toMatchObject({ isoloom: null, run: "docker compose -f docker/compose.yml up -d --build --wait", other: false });
   });
 
   test("a cloud output is one folder per cloud, run with Terraform", () => {
-    expect(target("cloud-docker/aws")).toMatchObject({ name: "AWS (Docker on one VM)", isoloom: "isoloom run cloud-docker --cloud aws" });
-    expect(target("cloud-vm/gcp")).toMatchObject({ name: "Google Cloud (one VM per machine)", run: "cd .isoloom/cloud-vm/gcp && terraform init && terraform apply" });
+    expect(target("cloud-vm/gcp")).toMatchObject({ isoloom: null, run: "cd cloud-vm/gcp && terraform init && terraform apply" });
   });
 
-  test("docker-vm's Proxmox module is its own output, with no Isoloom command", () => {
-    expect(target("docker-vm/proxmox")).toMatchObject({ name: "Proxmox (Docker on one VM)", isoloom: null });
+  test("lists every machine in its own container or VM first, in order, Docker on one VM after them as other ways", () => {
+    const dirs = ["cloud-docker/aws/main.tf", "docker-vm/Vagrantfile", "docker-vm/proxmox/main.tf", "external/site.yml", "cloud-vm/aws/main.tf", "vagrant/Vagrantfile", "kubernetes/environment.yaml", "docker/compose.yml"];
+    const groups = groupByTarget(dirs.map((d) => file(`.isoloom/${d}`)), text);
+    expect(groups.map((g) => [g.dir, g.name, g.other])).toEqual([
+      ["docker", "Docker", false],
+      ["kubernetes", "Kubernetes", false],
+      ["vagrant", "Vagrant", false],
+      ["cloud-vm/aws", "AWS", false],
+      ["external", "Existing machines", false],
+      ["docker-vm", "Vagrant", true],
+      ["docker-vm/proxmox", "Proxmox", true],
+      ["cloud-docker/aws", "AWS", true],
+    ]);
   });
 
-  test("Proxmox and Kubernetes have their commands", () => {
-    expect(target("proxmox")).toMatchObject({ name: "Proxmox (one VM per machine)", isoloom: "isoloom run proxmox" });
-    expect(target("kubernetes").isoloom).toBe("isoloom run kubernetes");
+  test("leaves out what isn't a way to run, and the hybrid target Isoloom no longer offers", () => {
+    const paths = [".isoloom/resolved.json", ".isoloom/.gitignore", ".isoloom/configure/lib/configure.sh", ".isoloom/hybrid/Vagrantfile", ".isoloom/docker/compose.yml"];
+    expect(groupByTarget(paths.map(file), text).map((g) => g.dir)).toEqual(["docker"]);
   });
 
-  test("an unknown cloud keeps its folder's name, an unknown target its folder and no command", () => {
-    expect(target("cloud-vm/mars").name).toBe("mars (one VM per machine)");
+  test("docker-vm's Proxmox module has no Isoloom command", () => {
+    expect(target("docker-vm/proxmox")).toMatchObject({ isoloom: null, other: true });
+  });
+
+  test("an unknown cloud keeps its folder's name, an unknown target its folder and no command, after the known ones", () => {
+    expect(target("cloud-vm/mars").name).toBe("mars");
     expect(target("mystery")).toMatchObject({ name: "mystery", isoloom: null, run: "" });
+    expect(groupByTarget([file(".isoloom/mystery/x"), file(".isoloom/external/site.yml")], text).map((g) => g.dir)).toEqual(["external", "mystery"]);
   });
 });

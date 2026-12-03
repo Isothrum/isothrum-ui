@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lanBelow, newLan, newMachine, newNote, newSwitch, twoVlans, usedThirds } from "./create";
+import { hubData, newHub, newLan, newMachine, newNote, newSwitch, twoVlans, usedThirds } from "./create";
 import { LAN_BEHAVIOR, LAN_H, LAN_W } from "./model";
 import { PRESETS, type Preset } from "./presets";
 import { lan, machine } from "@/test/builders";
@@ -44,9 +44,18 @@ describe("LANs", () => {
     expect(l).toMatchObject({ ...LAN_BEHAVIOR, position: { x: 500 - LAN_W / 2, y: 400 - LAN_H / 2 }, width: LAN_W, height: LAN_H });
   });
 
-  test("a LAN below a device puts the device on its top edge, toward the right", () => {
-    const l = lanBelow({ x: 1000, y: 100 }, [], { name: "vlan10" }, { w: 600, h: 300 });
-    expect(l).toMatchObject({ position: { x: 1000 - 600 * 0.74, y: 100 }, width: 600, height: 300, data: { name: "vlan10", cidr: "10.10.1.0/24" } });
+});
+
+describe("hubs", () => {
+  test("a hub is one network: no VLAN, eight ports on none, its block and whether it reaches the internet", () => {
+    expect(hubData("office", "10.10.5.0/24", false)).toEqual({ name: "office", vlans: [], ports: [null, null, null, null, null, null, null, null], hub: { cidr: "10.10.5.0/24", internet: false } });
+  });
+
+  test("a new hub is centered on the point, named as a LAN, on the first block no LAN or hub uses", () => {
+    const first = newHub({ x: 500, y: 400 }, [lan("l", { name: "lan1", cidr: "10.10.1.0/24" })]);
+    expect(first).toMatchObject({ type: "switch", position: { x: 347, y: 363 }, data: { name: "lan2", hub: { cidr: "10.10.2.0/24", internet: true } } });
+    expect(newHub({ x: 0, y: 0 }, [first]).data).toMatchObject({ name: "lan1", hub: { cidr: "10.10.1.0/24" } });
+    expect([...usedThirds([first, lan("l", { cidr: "10.10.7.0/24" })])].sort((a, b) => a - b)).toEqual([2, 7]);
   });
 });
 

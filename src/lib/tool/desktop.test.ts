@@ -16,19 +16,9 @@ describe("desktop", () => {
 });
 
 describe("runsOnVms", () => {
-  const plan = (paths: string[]) => ({ files: paths.map((path) => ({ path })) });
-
-  test("a lab with VM nodes that Isoloom generates for Docker runs on Docker", () => {
-    expect(runsOnVms(true, plan([".isoloom/docker/compose.yml", ".isoloom/vagrant/Vagrantfile"]))).toBe(false);
-  });
-
-  test("a lab whose VMs have no container form runs on VMs", () => {
-    expect(runsOnVms(true, plan([".isoloom/hybrid/Vagrantfile"]))).toBe(true);
-    expect(runsOnVms(true, null)).toBe(true);
-  });
-
-  test("a lab without VM nodes never needs VMs", () => {
-    expect(runsOnVms(false, plan([]))).toBe(false);
+  test("a lab with a machine drawn as a VM runs on VMs, one without never does", () => {
+    expect(runsOnVms(true)).toBe(true);
+    expect(runsOnVms(false)).toBe(false);
   });
 });
 

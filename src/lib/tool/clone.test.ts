@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { cloneLab } from "./clone";
 import type { LabNode } from "./model";
-import { byId, cable, lan, machine, note, switchNode } from "@/test/builders";
+import { byId, cable, hubNode, lan, machine, note, switchNode } from "@/test/builders";
 
 const office = lan("l1", { name: "office", cidr: "10.10.1.0/24" });
 const web = machine("m1", { name: "web1", pins: { office: 20 } }, { x: 10, y: 20 });
@@ -19,6 +19,12 @@ describe("cloneLab", () => {
 
   test("gives each copy the next free name of its kind", () => {
     expect(copy([web, db, sw]).nodes.map((n) => (n.type === "note" ? "" : n.data.name))).toEqual(["web2", "db2", "sw2"]);
+  });
+
+  test("a copied hub is another network: the next name, and a block no LAN or hub uses", () => {
+    const hub = hubNode("h1", { cidr: "10.10.2.0/24" });
+    const [c] = cloneLab([hub], [], [...existing, hub], { x: 40, y: 50 }).nodes;
+    expect(c).toMatchObject({ type: "switch", data: { name: "h2", vlans: [], hub: { cidr: "10.10.3.0/24", internet: true } } });
   });
 
   test("names a copy of a nameless machine copy<n>", () => {

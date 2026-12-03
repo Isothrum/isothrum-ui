@@ -16,17 +16,17 @@ import { useRemeasure } from "./use-measured-ports";
 
 /** A machine on the canvas: a hand-drawn box in its pastel, its logo and name, a socket per side. */
 export function MachineNodeView(props: NodeProps<MachineNode>) {
-  // A router you configure is drawn as its faceplate; the automatic one stays a box.
-  if (props.data.icon === "router" && props.data.kind !== "router") return <RouterFaceplate {...props} />;
+  // A router is drawn as its faceplate, its ports like a switch's.
+  if (props.data.icon === "router") return <RouterFaceplate {...props} />;
   return <MachineBox {...props} />;
 }
 
 const HANDLE = "!size-3 !border-2 !border-background !bg-foreground/50 transition-colors group-hover:!bg-signal";
 
 /**
- * Where cables plug in. An appliance: its outside port (every cable when it stands alone; on a
- * LAN's edge, the cables to the other network), facing out of the LAN, and on a LAN's edge its
- * inside port. Another machine: its top and bottom.
+ * Where cables plug in. A firewall: its outside port (every cable when it stands alone; on a
+ * LAN area's edge, the cables to the other network), facing out of the LAN, and on a LAN's edge
+ * its inside port. Another machine: its top and bottom.
  */
 function MachineHandles({ appliance, side }: Readonly<{ appliance: boolean; side: Side | undefined }>) {
   if (!appliance) {
@@ -110,7 +110,7 @@ function MachineBox({ id, data, selected }: NodeProps<MachineNode>) {
     <div style={{ width: MACHINE_W, height: MACHINE_H }} className={cn("group relative flex flex-col items-center gap-1", business ? "justify-start" : "justify-center px-2")}>
       <Frame drawable={box} fill={pastelFor(data)} selected={selected} dim={down} />
       <StatusDot name={data.name} className="-top-1 -right-1" />
-      <MachineHandles appliance={data.icon === "router" || data.icon === "shield"} side={side} />
+      <MachineHandles appliance={data.icon === "shield"} side={side} />
       {business ? <BusinessBody id={id} data={data} down={down} /> : <SketchBody id={id} data={data} down={down} />}
       {!business && <MachineAddresses id={id} data={data} />}
     </div>

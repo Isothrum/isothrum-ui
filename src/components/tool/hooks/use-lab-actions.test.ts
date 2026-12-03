@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { exampleLab } from "@/lib/tool/examples";
+import { EXAMPLES, vlanExample } from "@/lib/tool/examples";
 import { en } from "@/lib/tool/text/en";
 import { autoRouter, cable, lan } from "@/test/builders";
 import { elapse, startWith } from "@/test/hooks";
@@ -95,13 +95,17 @@ describe("useLabActions", () => {
     expect(hook.result.current.lab.edges.map((e) => e.data?.tc)).toEqual([{ delay: 5 }, undefined]);
   });
 
-  test("an example replaces the lab and fits; clearing empties it", () => {
+  test("an example (level 1 unless another is given) replaces the lab and fits; clearing empties it", () => {
     const { hook, fit } = actions();
     act(() => {
       hook.result.current.actions.loadExample();
     });
-    expect(hook.result.current.lab.nodes.map((n) => n.id)).toEqual(exampleLab().nodes.map((n) => n.id));
+    expect(hook.result.current.lab.nodes.map((n) => n.id)).toEqual(EXAMPLES[0].make().nodes.map((n) => n.id));
     expect(fit).toHaveBeenCalled();
+    act(() => {
+      hook.result.current.actions.loadExample(vlanExample);
+    });
+    expect(hook.result.current.lab.labName).toBe("vlan-lab");
     act(() => {
       hook.result.current.actions.clearLab();
     });

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Plan } from "./engine";
 import { labIssues, nameById, selectionOf } from "./selection";
-import { cable, lan, machine, note } from "@/test/builders";
+import { cable, hubNode, lan, machine, note, switchNode } from "@/test/builders";
 import { issueText } from "@/test/fixtures";
 
 const selected = <T extends object>(x: T): T => ({ ...x, selected: true });
@@ -11,6 +11,11 @@ describe("selectionOf", () => {
     expect(selectionOf([selected(machine("m")), lan("l")], []).machine?.id).toBe("m");
     expect(selectionOf([machine("m"), selected(lan("l"))], []).lan?.id).toBe("l");
     expect(selectionOf([machine("m")], [selected(cable("c", "m", "l"))]).edge?.id).toBe("c");
+  });
+
+  test("one hub selected opens its window; a switch with VLANs has none", () => {
+    expect(selectionOf([selected(hubNode("h")), machine("m")], []).hub?.id).toBe("h");
+    expect(selectionOf([selected(switchNode("s"))], [])).toMatchObject({ count: 1, hub: undefined, machine: undefined, lan: undefined });
   });
 
   test("several selected open none of them, and are counted", () => {

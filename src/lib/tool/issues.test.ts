@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { canvasIssues } from "./issues";
-import { lan, machine, note, switchNode } from "@/test/builders";
+import { hubNode, lan, machine, note, switchNode } from "@/test/builders";
 import { issueText } from "@/test/fixtures";
 
 describe("canvasIssues", () => {
@@ -22,6 +22,11 @@ describe("canvasIssues", () => {
   test("a machine, a LAN or a switch without a name", () => {
     const nodes = [machine("m", { name: "" }), lan("l", { name: "" }), switchNode("s", { name: "" })];
     expect(canvasIssues(nodes, issueText)).toEqual(["unnamed machine", "unnamed lan", "unnamed switch"]);
+  });
+
+  test("a hub is a network by its name: one without a name, or named like a LAN area, is a LAN's finding", () => {
+    expect(canvasIssues([{ ...hubNode("h"), data: { ...hubNode("h").data, name: "" } }], issueText)).toEqual(["unnamed lan"]);
+    expect(canvasIssues([lan("office"), hubNode("office"), switchNode("sw1")], issueText)).toEqual([issueText.sameName.lan("office")]);
   });
 
   test("each port entry Isoloom couldn't take, by machine", () => {
